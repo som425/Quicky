@@ -1,0 +1,872 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}
+
+enum AuthProvider {
+  EMAIL
+  GOOGLE
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
+  IN_PROGRESS
+  COMPLETED
+  ARCHIVED
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  DROPPED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id            String       @id @default(cuid())
+  email         String       @unique
+  name          String?
+  phone         String?
+  college       String?
+  branch        String?
+  academicYear  String?
+  avatar        String?
+  password      String?
+  role          Role         @default(STUDENT)
+  provider      AuthProvider @default(EMAIL)
+  providerId    String?
+  isVerified    Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  otps          Otp[]
+  enrollments   Enrollment[]
+  payments      Payment[]
+  progress      Progress[]
+  submissions   Submission[]
+  projectSubmissions ProjectSubmission[]
+  announcementReads AnnouncementRead[]
+  liveAttendances LiveAttendance[]
+  certificates    Certificate[]
+  supportTickets  SupportTicket[]
+  notifications   Notification[]
+
+  // Instructor relations
+  courses       Course[]     @relation("InstructorCourses")
+
+  @@map("users")
+}
+
+model Otp {
+  id        String   @id @default(cuid())
+  codeHash  String
+  type      String   @default("VERIFICATION") // VERIFICATION, PASSWORD_RESET
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("otps")
+}
+
+model Course {
+  id                  String       @id @default(cuid())
+  title               String
+  description         String?
+  category            String       @default("Engineering")
+  banner              String?
+  thumbnail           String?
+  price               Float        @default(0)
+  durationWeeks       Int          @default(8)
+  startDate           DateTime?
+  endDate             DateTime?
+  regStartDate        DateTime?
+  regEndDate          DateTime?
+  capacity            Int          @default(100)
+  eligibility         String?
+  outcomes            String?
+  curriculum          String?
+  status              CourseStatus @default(DRAFT)
+  isFree              Boolean      @default(false)
+  isPublished         Boolean      @default(false)
+  isFeatured          Boolean      @default(false)
+  instructorId        String
+  instructor          User         @relation("InstructorCourses", fields: [instructorId], references: [id])
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  batches             Batch[]
+  classroom           Classroom?
+  modules             Module[]
+  announcements       Announcement[]
+  liveClasses         LiveClass[]
+  assignments         Assignment[]
+  resources           Resource[]
+  projects            Project[]
+  completionCriteria  CompletionCriteria?
+  certificates        Certificate[]
+  aiConfig            AIConfig?
+  knowledgeSources    KnowledgeSource[]
+  supportTickets      SupportTicket[]
+  enrollments         Enrollment[]
+  payments            Payment[]
+
+  @@map("courses")
+}
+
+model Batch {
+  id          String       @id @default(cuid())
+  name        String
+  code        String
+  startDate   DateTime
+  endDate     DateTime
+  capacity    Int          @default(50)
+  status      CourseStatus @default(REGISTRATION_OPEN)
+  courseId    String
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  enrollments Enrollment[]
+  liveClasses LiveClass[]
+  payments    Payment[]
+
+  @@unique([courseId, code])
+  @@map("batches")
+}
+
+model Classroom {
+  id               String   @id @default(cuid())
+  courseId         String   @unique
+  course           Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  zoomMeetingUrl   String?
+  zoomPassword     String?
+  googleDriveUrl   String?
+  telegramUrl      String?
+  githubOrgUrl     String?
+  defaultTab       String   @default("lectures") // lectures, announcements, assignments, live, resources
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("classrooms")
+}
+
+model Module {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  order       Int      @default(0)
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lessons     Lesson[]
+  resources   Resource[]
+  assignments Assignment[]
+
+  @@map("modules")
+}
+
+model Lesson {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  youtubeId    String?  // YouTube Unlisted video ID (e.g. dQw4w9WgXcQ)
+  videoUrl     String?  // Standardized embed URL
+  thumbnail    String?  // Custom thumbnail or YouTube auto-thumbnail
+  documentUrl  String?  // Google Drive / Doc embed
+  notes        String?  // Markdown or formatted lecture notes
+  resources    String?  // JSON string: [{name, url, type}]
+  order        Int      @default(0)
+  duration     Int?     // Duration in minutes
+  isPublished  Boolean  @default(true)
+  batchId      String?  // Optional batch specific lecture
+  moduleId     String
+  module       Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  progress     Progress[]
+
+  @@map("lessons")
+}
+
+enum AnnouncementCategory {
+  GENERAL
+  NEW_LECTURE
+  LIVE_CLASS
+  ASSIGNMENT
+  DEADLINE
+  SCHEDULE_CHANGE
+  PROJECT
+  CERTIFICATE
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  SCHEDULED
+  ARCHIVED
+}
+
+model Announcement {
+  id           String               @id @default(cuid())
+  title        String
+  description  String
+  category     AnnouncementCategory @default(GENERAL)
+  attachments  String?              // JSON string of attachments: [{name, url, type}]
+  isPinned     Boolean              @default(false)
+  status       AnnouncementStatus   @default(PUBLISHED)
+  publishDate  DateTime             @default(now())
+  priority     String               @default("NORMAL") // LOW, NORMAL, HIGH, URGENT
+  courseId     String
+  course       Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  authorName   String               @default("Internship Director")
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  reads        AnnouncementRead[]
+
+  @@map("announcements")
+}
+
+model AnnouncementRead {
+  id             String       @id @default(cuid())
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt         DateTime     @default(now())
+
+  @@unique([announcementId, userId])
+  @@map("announcement_reads")
+}
+
+model LiveClass {
+  id              String           @id @default(cuid())
+  title           String
+  description     String?
+  scheduledAt     DateTime
+  durationMin     Int              @default(60)
+  meetingUrl      String           // Zoom link
+  zoomMeetingId   String?          // Zoom numerical meeting ID
+  zoomPassword    String?          // Zoom meeting passcode
+  recordingUrl    String?          // Zoom / Cloud recording link
+  recordingPass   String?          // Recording passcode
+  calendarEventId String?          // Google Calendar event ID
+  calendarHtmlLink String?         // Google Calendar direct web URL
+  timezone        String           @default("Asia/Kolkata") // IST default
+  status          String           @default("SCHEDULED") // SCHEDULED, LIVE, COMPLETED, CANCELLED
+  batchId         String?
+  batch           Batch?           @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  courseId        String
+  course          Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  attendances     LiveAttendance[]
+
+  @@map("live_classes")
+}
+
+model LiveAttendance {
+  id            String    @id @default(cuid())
+  liveClassId   String
+  liveClass     LiveClass @relation(fields: [liveClassId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinTime      DateTime  @default(now())
+  leaveTime     DateTime?
+  durationMin   Int       @default(0)   // Actual verified duration from Zoom webhook / report
+  verified      Boolean   @default(false) // Verified via Zoom report (not just join click)
+  zoomUserEmail String?
+  createdAt     DateTime  @default(now())
+
+  @@unique([liveClassId, userId])
+  @@map("live_attendances")
+}
+
+enum SubmissionStatus {
+  NOT_STARTED
+  SUBMITTED
+  UNDER_REVIEW
+  ACCEPTED
+  NEEDS_REVISION
+  REJECTED
+  LATE
+}
+
+enum ResubmissionPolicy {
+  ALLOWED_UNTIL_DEADLINE
+  ALLOWED_AFTER_REVIEW
+  UNLIMITED
+  NOT_ALLOWED
+}
+
+model Assignment {
+  id                 String             @id @default(cuid())
+  title              String
+  description        String
+  attachments        String?            // JSON: [{name, url, type, size}]
+  dueDate            DateTime
+  maxMarks           Int                @default(100)
+  allowedFormats     String             @default("GITHUB_LINK,FILE_UPLOAD,TEXT_ENTRY") // Comma-separated or JSON array of allowed formats (GITHUB_LINK, FILE_UPLOAD, TEXT_ENTRY, LIVE_URL)
+  resubmissionPolicy ResubmissionPolicy @default(ALLOWED_AFTER_REVIEW)
+  maxAttempts        Int                @default(3)
+  isPublished        Boolean            @default(true)
+  moduleId           String?
+  module             Module?            @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  courseId           String
+  course             Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  submissions        Submission[]
+
+  @@map("assignments")
+}
+
+model Submission {
+  id           String           @id @default(cuid())
+  assignmentId String
+  assignment   Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attemptNumber Int             @default(1)
+  githubUrl    String?
+  liveUrl      String?
+  textEntry    String?          // Written/text submission content
+  fileUrl      String?          // Secure uploaded file URL or path
+  fileName     String?          // Original uploaded file name
+  fileSize     String?          // Uploaded file size
+  notes        String?          // Student notes for instructor
+  score        Int?
+  feedback     String?
+  evaluatedBy  String?          // Admin/reviewer name or ID
+  status       SubmissionStatus @default(SUBMITTED)
+  submittedAt  DateTime         @default(now())
+  gradedAt     DateTime?
+  updatedAt    DateTime         @updatedAt
+
+  @@map("submissions")
+}
+
+enum ResourceCategory {
+  PDF
+  PPT
+  DOC
+  ZIP
+  REFERENCE_LINK
+  INSTALLATION_GUIDE
+  LAB_GUIDE
+}
+
+model Resource {
+  id           String           @id @default(cuid())
+  title        String
+  description  String?
+  category     ResourceCategory @default(PDF)
+  fileUrl      String           // Google Drive preview / webView link
+  downloadUrl  String?          // Direct download link
+  driveFileId  String?          // Google Drive file ID (prevents re-uploading duplicate resources)
+  mimeType     String?          // e.g. application/pdf, application/zip
+  fileSize     String?          // e.g. 4.2 MB
+  isPublished  Boolean          @default(true)
+  moduleId     String?
+  module       Module?          @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  courseId     String
+  course       Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([courseId, driveFileId])
+  @@map("resources")
+}
+
+enum ProjectStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Project {
+  id              String              @id @default(cuid())
+  title           String
+  description     String
+  requirements    String?             // Detailed requirements / checklist
+  instructions    String?             // Step-by-step submission instructions & rubrics
+  milestones      String?             // JSON array: [{title, dueDate, description}]
+  deadline        DateTime?
+  maxMarks        Int                 @default(100)
+  resources       String?             // JSON array: [{name, url, type}]
+  status          ProjectStatus       @default(PUBLISHED)
+  courseId        String
+  course          Course              @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  submissions     ProjectSubmission[]
+
+  @@map("projects")
+}
+
+model ProjectSubmission {
+  id              String            @id @default(cuid())
+  projectId       String
+  project         Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  githubUrl       String?
+  demoUrl         String?
+  reportFileUrl   String?
+  reportFileName  String?
+  notes           String?
+  score           Int?
+  feedback        String?
+  status          SubmissionStatus  @default(SUBMITTED)
+  submittedAt     DateTime          @default(now())
+  evaluatedAt     DateTime?
+  updatedAt       DateTime          @updatedAt
+
+  @@unique([projectId, userId])
+  @@map("project_submissions")
+}
+
+model CompletionCriteria {
+  id                  String   @id @default(cuid())
+  courseId            String   @unique
+  course              Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  minLecturePercent   Int      @default(80)  // Minimum % of recorded lectures marked completed
+  minAssignmentPass   Int      @default(70)  // Minimum average % marks in graded assignments
+  minAttendancePercent Int     @default(60)  // Minimum % attendance in live classes
+  requireProjectPass  Boolean  @default(true)// Whether project submission must be ACCEPTED
+  weightLecture       Int      @default(20)  // % weight of lecture progress in overall score
+  weightAssignment    Int      @default(35)  // % weight of assignments in overall score
+  weightAttendance    Int      @default(15)  // % weight of live class attendance in overall score
+  weightProject       Int      @default(30)  // % weight of project submission in overall score
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@map("completion_criteria")
+}
+
+enum CertificateStatus {
+  DRAFT
+  PUBLISHED
+  REVOKED
+}
+
+model Certificate {
+  id              String            @id @default(cuid())
+  certificateNo   String            @unique
+  courseId        String
+  course          Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipientName   String
+  issueDate       DateTime
+  fileUrl         String            // Secure server-side path / storage URL to the uploaded PDF
+  fileSize        String?           // e.g. "1.2 MB"
+  status          CertificateStatus @default(DRAFT)
+  issuedBy        String?           // Admin user ID who issued
+  issuedByName    String?           // Admin display name for the audit trail
+  revokedAt       DateTime?
+  revokedReason   String?
+  reissueCount    Int               @default(0) // How many times it was replaced
+  notifiedAt      DateTime?         // When the student was notified by email
+  publishedAt     DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@unique([courseId, userId])      // One certificate per student per internship
+  @@map("certificates")
+}
+
+model AIConfig {
+  id           String   @id @default(cuid())
+  courseId     String   @unique
+  course       Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  systemPrompt String?  @default("You are an expert AI teaching assistant for this internship. Provide hints, debug code, and guide students without directly solving homework assignments.")
+  knowledgeBase String? // Custom context, syllabus pointers, FAQ
+  modelName    String   @default("gemini-1.5-pro")
+  temperature  Float    @default(0.4)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("ai_configs")
+}
+
+model Enrollment {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  batchId   String?
+  batch     Batch?           @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  status    EnrollmentStatus @default(ACTIVE)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  payments  Payment[]
+
+  @@unique([userId, courseId])
+  @@map("enrollments")
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId          String
+  course            Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  batchId           String?
+  batch             Batch?        @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  enrollmentId      String?
+  enrollment        Enrollment?   @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  amount            Float
+  originalAmount    Float?
+  discountAmount    Float?        @default(0)
+  couponCode        String?
+  currency          String        @default("INR")
+  razorpayOrderId   String?       @unique
+  razorpayPaymentId String?       @unique
+  razorpaySignature String?
+  status            PaymentStatus @default(PENDING)
+  receiptNumber     String?       @unique
+  failureReason     String?
+  metadata          String?       // JSON metadata
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  refunds           Refund[]
+
+  @@map("payments")
+}
+
+model Refund {
+  id               String   @id @default(cuid())
+  paymentId        String
+  payment          Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  amount           Float
+  currency         String   @default("INR")
+  reason           String?
+  razorpayRefundId String?  @unique
+  status           String   @default("PROCESSED") // PENDING, PROCESSED, FAILED
+  processedBy      String?  // Admin user ID
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("refunds")
+}
+
+model Coupon {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  description   String?
+  discountType  String    @default("PERCENTAGE") // PERCENTAGE or FLAT
+  discountValue Float
+  maxDiscount   Float?
+  minCourseFee  Float?    @default(0)
+  validUntil    DateTime?
+  maxUses       Int?
+  usedCount     Int       @default(0)
+  isActive      Boolean   @default(true)
+  courseId      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("coupons")
+}
+
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  eventType   String
+  payload     String
+  isProcessed Boolean  @default(false)
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@map("webhook_events")
+}
+
+model Progress {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completed   Boolean  @default(false)
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, lessonId])
+  @@map("progress")
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String?
+  message   String
+  createdAt DateTime @default(now())
+
+  @@map("contact_messages")
+}
+
+enum KnowledgeScope {
+  GENERAL
+  CLASSROOM
+}
+
+enum KnowledgeSourceType {
+  FAQ
+  TEXT
+  SYLLABUS_NOTE
+  DOCUMENT
+  URL
+}
+
+enum DocumentProcessingStatus {
+  PENDING
+  PROCESSING
+  INDEXED
+  FAILED
+}
+
+model KnowledgeSource {
+  id               String                   @id @default(cuid())
+  scope            KnowledgeScope           @default(CLASSROOM)
+  courseId         String?
+  course           Course?                  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title            String
+  sourceType       KnowledgeSourceType      @default(TEXT)
+  content          String                   // Raw or extracted text content
+  sourceUrl        String?
+  fileName         String?
+  fileSize         String?
+  processingStatus DocumentProcessingStatus @default(PENDING)
+  processingError  String?
+  chunkCount       Int                      @default(0)
+  processedAt      DateTime?
+  isActive         Boolean                  @default(true)
+  createdBy        String?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+
+  chunks           KnowledgeChunk[]
+
+  @@index([scope, courseId, processingStatus])
+  @@map("knowledge_sources")
+}
+
+model KnowledgeChunk {
+  id            String          @id @default(cuid())
+  sourceId      String
+  source        KnowledgeSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  scope         KnowledgeScope
+  courseId      String?
+  chunkIndex    Int
+  content       String
+  tokenEstimate Int             @default(0)
+  createdAt     DateTime        @default(now())
+
+  @@index([scope, courseId])
+  @@map("knowledge_chunks")
+}
+
+enum SupportTicketCategory {
+  GENERAL
+  REGISTRATION
+  ENROLLMENT
+  PAYMENT_BILLING
+  CLASSROOM_CONTENT
+  LIVE_CLASS
+  ASSIGNMENT
+  CERTIFICATE
+  TECHNICAL
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_FOR_STUDENT
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model SupportTicket {
+  id              String                @id @default(cuid())
+  ticketNumber    String?               @unique
+  userId          String?
+  user            User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  courseId        String?
+  course          Course?               @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  guestName       String?
+  guestEmail      String?
+  source          String                @default("SUPPORT_CENTER") // GENERAL_ASSISTANT, CLASSROOM_ASSISTANT, SUPPORT_CENTER
+  category        SupportTicketCategory @default(GENERAL)
+  priority        TicketPriority        @default(MEDIUM) // Internal admin priority
+  subject         String
+  description     String
+  attachmentName  String?
+  attachmentPath  String?
+  attachmentSize  String?
+  aiTranscript    String?
+  status          SupportTicketStatus   @default(OPEN)
+  assignedAdminId String?
+  adminNotes      String?
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  messages        SupportTicketMessage[]
+
+  @@index([userId, status])
+  @@map("support_tickets")
+}
+
+model SupportTicketMessage {
+  id             String        @id @default(cuid())
+  ticketId       String
+  ticket         SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderId       String?
+  senderRole     String        // STUDENT or ADMIN
+  senderName     String
+  message        String
+  attachmentName String?
+  attachmentPath String?
+  attachmentSize String?
+  createdAt      DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+  @@map("support_ticket_messages")
+}
+
+enum NotificationType {
+  REGISTRATION
+  ENROLLMENT
+  PAYMENT
+  NEW_ANNOUNCEMENT
+  NEW_LECTURE
+  UPCOMING_LIVE_CLASS
+  ASSIGNMENT_DEADLINE
+  SUBMISSION_CONFIRMATION
+  EVALUATION
+  CERTIFICATE_PUBLICATION
+  TICKET_RESPONSE
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  emailSent Boolean          @default(false)
+  dedupeKey String?          @unique // Prevents duplicate notifications on event retries
+  metadata  String?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+model IntegrationConfig {
+  id                   String    @id @default(cuid())
+  provider             String    @unique // GOOGLE_OAUTH, GOOGLE_DRIVE, GOOGLE_CALENDAR, YOUTUBE, ZOOM, RAZORPAY, GEMINI, EMAIL_OTP
+  isEnabled            Boolean   @default(true)
+  accountLabel         String?   // Safe display label (e.g. masked key or email), never secret
+  encryptedCredentials String?   // AES-256-GCM encrypted JSON, never returned to client
+  disconnectedAt       DateTime?
+  lastVerifiedAt       DateTime?
+  updatedBy            String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@map("integration_configs")
+}
+
+model PlatformSettings {
+  id                          String   @id @default("default")
+  // Branding
+  brandName                   String   @default("TechX Learning Systems")
+  brandTagline                String   @default("Production-Grade Engineering Internships")
+  primaryColor                String   @default("#2563eb")
+  // Contact details
+  supportEmail                String   @default("support@techx-learning.com")
+  admissionsEmail             String   @default("admissions@techx-learning.com")
+  supportPhone                String   @default("+91 (080) 4123-9876")
+  websiteUrl                  String   @default("http://localhost:5173")
+  address                     String   @default("Bengaluru, India")
+  // Default timezone
+  defaultTimezone             String   @default("Asia/Kolkata")
+  // Notification preferences
+  enableEmailNotifications    Boolean  @default(true)
+  enableInAppNotifications    Boolean  @default(true)
+  notifyOnRegistration        Boolean  @default(true)
+  notifyOnEnrollment          Boolean  @default(true)
+  notifyOnPayment             Boolean  @default(true)
+  notifyOnClassroomUpdates    Boolean  @default(true)
+  notifyOnCertificates        Boolean  @default(true)
+  notifyOnTicketReply         Boolean  @default(true)
+  // Enrollment settings
+  allowSelfRegistration       Boolean  @default(true)
+  requireEmailOtpVerification Boolean  @default(true)
+  allowFreeEnrollments        Boolean  @default(true)
+  defaultCurrency             String   @default("INR")
+  maintenanceMode             Boolean  @default(false)
+  // File size limits (MB)
+  maxAssignmentFileMb         Int      @default(10)
+  maxCertificateFileMb        Int      @default(10)
+  maxSupportAttachmentMb      Int      @default(8)
+  maxKnowledgeDocMb           Int      @default(10)
+  // Support configuration
+  supportSlaHours             Int      @default(12)
+  allowSupportAttachments     Boolean  @default(true)
+  autoCreateTicketFromAi      Boolean  @default(true)
+  supportNotice               String?  @default("Our team responds to support tickets within 12 business hours.")
+  updatedBy                   String?
+  createdAt                   DateTime @default(now())
+  updatedAt                   DateTime @updatedAt
+
+  @@map("platform_settings")
+}
