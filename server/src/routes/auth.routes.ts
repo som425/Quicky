@@ -826,29 +826,41 @@ router.get('/google', (req: Request, res: Response, next) => {
 });
 
 router.get('/google/callback', (req: Request, res: Response, next) => {
-  if (req.query.error === 'access_denied') {
-    return res.redirect(`${env.clientUrl}/login?error=google_cancelled`);
-  }
-  if (!isGoogleOAuthConfigured()) {
-    return res.redirect(`${env.clientUrl}/login?error=google_not_configured`);
-  }
-
-  return passport.authenticate('google', { session: false }, (err: any, user: any, info: any) => {
-    if (err) {
-      return res.redirect(`${env.clientUrl}/login?error=google_auth_failed`);
+  try {
+    if (req.query.error === 'access_denied') {
+      return res.redirect(`${env.clientUrl}/login?error=google_cancelled`);
     }
-    if (!user) {
-      const code = info?.message === 'admin_portal_required' ? 'admin_portal_required' : 'google_auth_failed';
-      return res.redirect(`${env.clientUrl}/login?error=${code}`);
+    if (!isGoogleOAuthConfigured()) {
+      console.error('[Google OAuth Callback] Missing GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET');
+      return res.redirect(`${env.clientUrl}/login?error=google_not_configured`);
     }
 
-    const token = generateToken({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-    });
-    return res.redirect(`${env.clientUrl}/auth/callback?token=${token}`);
-  })(req, res, next);
+    return passport.authenticate('google', { session: false }, (err: any, user: any, info: any) => {
+      try {
+        if (err) {
+          console.error('[Google OAuth Callback Error]', err?.message || 'OAuth strategy error');
+          return res.redirect(`${env.clientUrl}/login?error=google_auth_failed`);
+        }
+        if (!user) {
+          const code = info?.message === 'admin_portal_required' ? 'admin_portal_required' : 'google_auth_failed';
+          return res.redirect(`${env.clientUrl}/login?error=${code}`);
+        }
+
+        const token = generateToken({
+          userId: user.id,
+          email: user.email,
+          role: user.role,
+        });
+        return res.redirect(`${env.clientUrl}/auth/callback?token=${token}`);
+      } catch (cbErr: any) {
+        console.error('[Google OAuth JWT/Redirect Error]', cbErr?.message || 'Failed to finalize OAuth session');
+        return res.redirect(`${env.clientUrl}/login?error=google_auth_failed`);
+      }
+    })(req, res, next);
+  } catch (outerErr: any) {
+    console.error('[Google OAuth Outer Error]', outerErr?.message || 'Unexpected OAuth callback error');
+    return res.redirect(`${env.clientUrl}/login?error=google_auth_failed`);
+  }
 });
 
 // ==========================================

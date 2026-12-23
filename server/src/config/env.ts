@@ -16,7 +16,11 @@ export const env = {
   google: {
     clientId: process.env.GOOGLE_CLIENT_ID || '',
     clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
-    callbackUrl: process.env.GOOGLE_CALLBACK_URL || '',
+    callbackUrl:
+      process.env.GOOGLE_CALLBACK_URL ||
+      (process.env.VERCEL
+        ? 'https://quicky-backend-ruby.vercel.app/api/auth/google/callback'
+        : 'http://localhost:5000/api/auth/google/callback'),
   },
 
   smtp: {
@@ -41,5 +45,8 @@ export const env = {
     apiKey: process.env.GEMINI_API_KEY || '',
   },
 
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: (
+    process.env.CLIENT_URL ||
+    (process.env.VERCEL ? 'https://quicky-gilt.vercel.app' : 'http://localhost:5173')
+  ).replace(/\/+$/, ''),
 } as const;

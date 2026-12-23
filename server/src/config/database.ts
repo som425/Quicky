@@ -1,9 +1,19 @@
 import net from 'net';
 import { PrismaClient } from '@prisma/client';
 
-const prisma = new PrismaClient({
-  log: ['error', 'warn'],
-});
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+
+const prisma =
+  globalForPrisma.prisma ??
+  new PrismaClient({
+    log: ['error', 'warn'],
+  });
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForPrisma.prisma = prisma;
+} else {
+  globalForPrisma.prisma = prisma;
+}
 
 // Fast TCP circuit-breaker cache so offline DB doesn't stall every request for 4-8 seconds
 let cachedDbReady: boolean | null = null;
