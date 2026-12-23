@@ -206,6 +206,17 @@ export default function Login({ isAdminPortal = false }: { isAdminPortal?: boole
                   message={errorMsg}
                   onDismiss={() => setErrorMsg(null)}
                 />
+                {!isAdminPortal && searchParams.get('error') === 'admin_portal_required' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => navigate('/admin/login')}
+                  >
+                    Go to Admin Login Portal →
+                  </Button>
+                )}
                 {unverifiedState && (
                   <Button
                     type="button"

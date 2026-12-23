@@ -310,10 +310,6 @@ router.post('/login', authRateLimiter, validate(loginSchema), async (req: Reques
         return ApiResponse.badRequest(res, 'Invalid email or password.');
       }
 
-      if (user.role === 'ADMIN') {
-        return ApiResponse.forbidden(res, 'Administrator accounts must sign in through the Admin Login portal.');
-      }
-
       if (!user.isVerified) {
         await prisma.otp.updateMany({
           where: { userId: user.id, used: false, type: 'VERIFICATION' },
@@ -363,10 +359,6 @@ router.post('/login', authRateLimiter, validate(loginSchema), async (req: Reques
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return ApiResponse.badRequest(res, 'Invalid email or password.');
-    }
-
-    if (user.role === 'ADMIN') {
-      return ApiResponse.forbidden(res, 'Administrator accounts must sign in through the Admin Login portal.');
     }
 
     if (!user.isVerified) {
