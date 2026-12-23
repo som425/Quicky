@@ -15,17 +15,39 @@ export default function Contact() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg(null);
     setIsLoading(true);
 
     try {
-      await contactService.sendMessage(formData);
+      const [web3Res] = await Promise.all([
+        fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            access_key: '85fb4bc9-50a8-46ce-944f-9a0917241068',
+            name: formData.name,
+            email: formData.email,
+            subject: formData.subject,
+            message: formData.message,
+          }),
+        }).then((r) => r.json()),
+        contactService.sendMessage(formData).catch(() => null),
+      ]);
+
+      if (!web3Res?.success) {
+        throw new Error(web3Res?.message || 'Failed to submit contact message. Please try again.');
+      }
+
       setIsSuccess(true);
       setFormData({ name: '', email: '', subject: '', message: '' });
     } catch (err: any) {
-      const message = err.response?.data?.message || 'Failed to submit contact message. Please try again.';
+      const message =
+        err.response?.data?.message || err.message || 'Failed to submit contact message. Please try again.';
       setErrorMsg(message);
     } finally {
       setIsLoading(false);

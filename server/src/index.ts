@@ -12,10 +12,24 @@ import routes from './routes';
 const app = express();
 app.set('trust proxy', 1);
 
+const allowedOrigins = Array.from(
+  new Set([
+    ...env.clientUrl.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
+    'https://quicky-gilt.vercel.app',
+    ...(env.nodeEnv === 'development' ? ['http://localhost:5173'] : []),
+  ])
+);
+
 // Security
 app.use(helmet());
 app.use(cors({
-  origin: env.clientUrl,
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+      callback(null, true);
+    } else {
+      callback(null, false);
+    }
+  },
   credentials: true,
 }));
 
@@ -50,11 +64,13 @@ app.use('/api', routes);
 // Error handler
 app.use(errorHandler);
 
-// Start server
-const server = app.listen(env.port, () => {
-  console.log(`\n🚀 Quicky LMS Server running on http://localhost:${env.port}`);
-  console.log(`📋 Environment: ${env.nodeEnv}`);
-  console.log(`🔗 Health check: http://localhost:${env.port}/api/health\n`);
-});
+// Start server only in non-serverless environments (local dev / persistent Node host)
+if (!process.env.VERCEL) {
+  app.listen(env.port, () => {
+    console.log(`\n🚀 Quicky LMS Server running on http://localhost:${env.port}`);
+    console.log(`📋 Environment: ${env.nodeEnv}`);
+    console.log(`🔗 Health check: http://localhost:${env.port}/api/health\n`);
+  });
+}
 
-export default server;
+export default app;

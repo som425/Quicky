@@ -24,7 +24,8 @@ import { notifyUser } from './notification.service';
 
 // ─── Storage helpers ─────────────────────────────────────────────────────────
 
-const CERT_DIR = path.resolve(process.cwd(), 'uploads', 'certificates');
+const UPLOAD_BASE = process.env.VERCEL ? '/tmp/uploads' : path.resolve(process.cwd(), 'uploads');
+const CERT_DIR = path.join(UPLOAD_BASE, 'certificates');
 
 /** Ensure the upload directory exists. */
 function ensureCertDir() {

@@ -14,7 +14,8 @@ import path from 'path';
 import prisma from '../config/database';
 import { notifyUser } from './notification.service';
 
-const SUPPORT_UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'support');
+const SUPPORT_UPLOAD_BASE = process.env.VERCEL ? '/tmp/uploads' : path.resolve(process.cwd(), 'uploads');
+const SUPPORT_UPLOAD_DIR = path.join(SUPPORT_UPLOAD_BASE, 'support');
 
 function ensureUploadDir() {
   if (!fs.existsSync(SUPPORT_UPLOAD_DIR)) {

@@ -121,7 +121,14 @@ const initAdmin = async () => {
     }
   }
 };
-initAdmin();
+let adminInitialized = false;
+const ensureAdminInit = async () => {
+  if (adminInitialized) return;
+  adminInitialized = true;
+  await initAdmin().catch(() => {
+    adminInitialized = false;
+  });
+};
 
 // Validation Schemas
 const registerSchema = z.object({
@@ -406,6 +413,7 @@ router.post('/login', authRateLimiter, validate(loginSchema), async (req: Reques
 // ==========================================
 router.post('/admin-login', authRateLimiter, validate(loginSchema), async (req: Request, res: Response) => {
   try {
+    await ensureAdminInit();
     const { email, password } = req.body;
     const normalizedEmail = email.toLowerCase().trim();
 
