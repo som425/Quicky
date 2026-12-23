@@ -21,20 +21,13 @@ export default function Contact() {
     setIsLoading(true);
 
     try {
+      const submitData = new FormData(e.currentTarget);
+      submitData.append('access_key', '85fb4bc9-50a8-46ce-944f-9a0917241068');
+
       const [web3Res] = await Promise.all([
         fetch('https://api.web3forms.com/submit', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            access_key: '85fb4bc9-50a8-46ce-944f-9a0917241068',
-            name: formData.name,
-            email: formData.email,
-            subject: formData.subject,
-            message: formData.message,
-          }),
+          body: submitData,
         }).then((r) => r.json()),
         contactService.sendMessage(formData).catch(() => null),
       ]);
