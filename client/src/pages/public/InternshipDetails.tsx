@@ -59,6 +59,13 @@ export default function InternshipDetails() {
       .getCourseById(id)
       .then((data) => {
         setCourse(data);
+        if (data?.title) {
+          document.title = `${data.title} | Quicky LMS`;
+          const descEl = document.querySelector('meta[name="description"]');
+          if (descEl && data.description) {
+            descEl.setAttribute('content', data.description.slice(0, 160));
+          }
+        }
         if (data.batches && data.batches.length > 0) {
           setSelectedBatchId(data.batches[0].id);
         }

@@ -1,37 +1,85 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/jpeg" href="/quicky-logo.jpg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Quicky LMS — Engineering Internships &amp; Learning Workspace</title>
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('quicky-theme');
-          var isDark =
-            saved === 'dark' ||
-            (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          var root = document.documentElement;
-          if (isDark) {
-            root.classList.add('dark');
-            root.style.colorScheme = 'dark';
-          } else {
-            root.classList.remove('dark');
-            root.style.colorScheme = 'light';
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/jpeg" href="/quicky-logo.jpg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101116" />
+  <title>Quicky LMS - Engineering Internships &amp; Learning Workspace</title>
+  <meta name="description"
+    content="Quicky is an engineering internship and learning workspace offering hands-on cohorts, live sessions, real-world projects, assignments, and verified certificates in Web Development, AI, Web3, and Cybersecurity." />
+  <meta name="keywords"
+    content="Quicky, Quicky LMS, quick internship, quickly internship, internship, internship near me, internship in sati, sati, web dev internship, android dev internship, ai, ai internship, nptl, interpe, engineering internships, tech internships, hands-on coding cohorts, Web3 internship, cybersecurity internship, online learning workspace" />
+  <meta name="author" content="Quicky" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://frontend-quicky.vercel.app/" />
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Quicky" />
+  <meta property="og:title" content="Quicky LMS — Engineering Internships &amp; Learning Workspace" />
+  <meta property="og:description"
+    content="Accelerate your tech career with hands-on engineering internships, live mentor classes, real projects, and structured cohort learning on Quicky." />
+  <meta property="og:url" content="https://frontend-quicky.vercel.app/" />
+  <meta property="og:image" content="https://frontend-quicky.vercel.app/quicky-logo.jpg" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Quicky LMS — Engineering Internships &amp; Learning Workspace" />
+  <meta name="twitter:description"
+    content="Accelerate your tech career with hands-on engineering internships, live mentor classes, and structured cohort learning on Quicky." />
+  <meta name="twitter:image" content="https://frontend-quicky.vercel.app/quicky-logo.jpg" />
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "EducationalOrganization",
+            "name": "Quicky",
+            "url": "https://frontend-quicky.vercel.app/",
+            "logo": "https://frontend-quicky.vercel.app/quicky-logo.jpg",
+            "description": "Engineering internships and hands-on cohort learning workspace."
+          },
+          {
+            "@type": "WebSite",
+            "name": "Quicky LMS",
+            "url": "https://frontend-quicky.vercel.app/"
           }
-        } catch (e) {}
-      })();
+        ]
+      }
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Kalam:wght@400;700&display=swap"
-      rel="stylesheet"
-    />
-  </head>
-  <body class="bg-[#FAF9F8] text-[#17151E] dark:bg-[#101116] dark:text-white antialiased selection:bg-blue-100 selection:text-blue-900">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('quicky-theme');
+        var isDark =
+          saved === 'dark' ||
+          (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var root = document.documentElement;
+        if (isDark) {
+          root.classList.add('dark');
+          root.style.colorScheme = 'dark';
+        } else {
+          root.classList.remove('dark');
+          root.style.colorScheme = 'light';
+        }
+      } catch (e) { }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Kalam:wght@400;700&display=swap"
+    rel="stylesheet" />
+</head>
+
+<body
+  class="bg-[#FAF9F8] text-[#17151E] dark:bg-[#101116] dark:text-white antialiased selection:bg-blue-100 selection:text-blue-900">
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
 </html>

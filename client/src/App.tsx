@@ -1,5 +1,5 @@
-import { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Suspense, lazy, useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { LoadingSpinner } from './components/ui';
@@ -93,10 +93,134 @@ const ClassroomPlaceholder = () => (
   </div>
 );
 
+const ROUTE_SEO_META: Record<string, { title: string; description: string; noindex?: boolean }> = {
+  '/': {
+    title: 'Quicky LMS — Engineering Internships & Learning Workspace',
+    description:
+      'Accelerate your tech career with hands-on engineering internships, live mentor classes, real projects, and structured cohort learning on Quicky.',
+  },
+  '/courses': {
+    title: 'Explore Internships | Quicky LMS',
+    description:
+      'Browse active engineering internships and cohorts in Web Development, AI, Web3, and Cybersecurity on Quicky.',
+  },
+  '/about': {
+    title: 'About Quicky | Hands-On Engineering Internships',
+    description:
+      'Learn how Quicky bridges academic learning and industry engineering through structured internships, projects, and mentor-led cohorts.',
+  },
+  '/faqs': {
+    title: 'FAQs | Quicky LMS',
+    description:
+      'Find answers to common questions about Quicky internships, enrollment, live classes, assignments, and certificates.',
+  },
+  '/contact': {
+    title: 'Contact Us | Quicky LMS',
+    description:
+      'Get in touch with the Quicky admissions and support team for program inquiries, cohort timelines, and partnerships.',
+  },
+  '/assistant': {
+    title: 'AI Help Assistant | Quicky LMS',
+    description:
+      'Ask the Quicky AI Assistant about internship registration, enrollment, platform navigation, and support.',
+  },
+  '/login': {
+    title: 'Sign In | Quicky LMS',
+    description: 'Sign in to your Quicky student account.',
+    noindex: true,
+  },
+  '/admin/login': {
+    title: 'Admin Console Login | Quicky LMS',
+    description: 'Sign in to the Quicky Admin Console.',
+    noindex: true,
+  },
+  '/register': {
+    title: 'Create Account | Quicky LMS',
+    description: 'Create a Quicky student account to enroll in engineering internships.',
+    noindex: true,
+  },
+  '/verify-otp': {
+    title: 'Verify Email | Quicky LMS',
+    description: 'Verify your email address for Quicky.',
+    noindex: true,
+  },
+  '/forgot-password': {
+    title: 'Reset Password | Quicky LMS',
+    description: 'Reset your Quicky account password.',
+    noindex: true,
+  },
+};
+
+function RouteSEO() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const isPrivate =
+      pathname.startsWith('/student') ||
+      pathname.startsWith('/admin') ||
+      pathname.startsWith('/classroom') ||
+      pathname.startsWith('/auth');
+
+    const exact = ROUTE_SEO_META[pathname];
+    const title =
+      exact?.title ||
+      (pathname.startsWith('/admin')
+        ? 'Admin Dashboard | Quicky LMS'
+        : pathname.startsWith('/student')
+          ? 'Student Dashboard | Quicky LMS'
+          : pathname.startsWith('/classroom')
+            ? 'Internship Classroom | Quicky LMS'
+            : 'Quicky LMS — Engineering Internships & Learning Workspace');
+
+    const description =
+      exact?.description ||
+      'Quicky is an engineering internship and learning workspace with hands-on cohorts, live sessions, assignments, and projects.';
+
+    const robots = exact?.noindex || isPrivate ? 'noindex, nofollow' : 'index, follow';
+
+    document.title = title;
+
+    const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      let el = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    setMeta('name', 'description', description);
+    setMeta(
+      'name',
+      'keywords',
+      'Quicky, Quicky LMS, quick internship, quickly internship, internship, internship near me, internship in sati, sati, web dev internship, android dev internship, ai, ai internship, nptl, interpe, engineering internships, tech internships'
+    );
+    setMeta('name', 'robots', robots);
+    setMeta('property', 'og:title', title);
+    setMeta('property', 'og:description', description);
+    setMeta('name', 'twitter:title', title);
+    setMeta('name', 'twitter:description', description);
+
+    const canonicalUrl = `${window.location.origin}${pathname}`;
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', canonicalUrl);
+    setMeta('property', 'og:url', canonicalUrl);
+  }, [pathname]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <RouteSEO />
         <Suspense fallback={<RouteFallback />}>
         <Routes>
         {/* Public Website Routes */}
