@@ -151,21 +151,21 @@ export default function StudentCertificates() {
   }, [previewCert]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-200 p-6 space-y-6">
+    <div className="space-y-6 py-2">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-[var(--glass-border)]">
         <div>
-          <h1 className="text-2xl font-bold text-slate-100 flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-[var(--glass-text-primary)] flex items-center gap-2">
             <Award className="w-6 h-6 text-amber-400" />
             My Certificates
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[var(--glass-text-secondary)] mt-1">
             Certificates issued by your programme administrator for completed internships.
           </p>
         </div>
         <button
           onClick={load}
-          className="flex items-center gap-2 text-xs text-slate-500 hover:text-slate-300 transition-colors"
+          className="flex items-center gap-2 text-xs text-[var(--glass-text-secondary)] hover:text-[var(--glass-text-primary)] transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           Refresh

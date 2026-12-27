@@ -77,12 +77,12 @@ export default function AuthCallback() {
 
   if (statusError) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAF9F8] dark:bg-[#101116] px-4">
-        <div className="max-w-sm w-full rounded-2xl border border-slate-200 dark:border-[#30313B] bg-white dark:bg-[#191A22] p-6 text-center space-y-4 shadow-sm">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+      <div className="glass-scope app-background min-h-screen flex items-center justify-center px-4">
+        <div className="glass-card max-w-sm w-full p-6 text-center space-y-4">
+          <h2 className="text-base font-bold text-[var(--glass-text-primary)]">
             Sign-In Delayed
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-xs text-[var(--glass-text-secondary)] leading-relaxed">
             {statusError}
           </p>
           <div className="flex items-center justify-center gap-2 pt-1">
@@ -107,10 +107,10 @@ export default function AuthCallback() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#FAF9F8] dark:bg-[#101116]">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-        <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">Completing sign in...</p>
+    <div className="glass-scope app-background min-h-screen flex items-center justify-center">
+      <div className="glass-card px-8 py-6 text-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#2563EB]/25 border-t-[#3B82F6] mx-auto"></div>
+        <p className="mt-4 text-sm text-[var(--glass-text-secondary)]">Completing sign in...</p>
       </div>
     </div>
   );

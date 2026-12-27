@@ -24,11 +24,11 @@ export default function FAQs() {
       <FAQAccordion faqs={DEFAULT_FAQS} />
 
       {/* Still have questions banner */}
-      <Card className="bg-slate-900 text-white border-0 mt-8">
+      <Card className="glass-card mt-8">
         <CardContent className="p-8 text-center sm:text-left sm:flex sm:items-center sm:justify-between gap-6">
           <div className="space-y-1.5 mb-4 sm:mb-0">
-            <h3 className="text-base font-semibold text-white">Still have questions?</h3>
-            <p className="text-xs text-slate-400 max-w-md">
+            <h3 className="text-base font-semibold text-slate-900">Still have questions?</h3>
+            <p className="text-xs text-slate-500 max-w-md">
               Can't find the answer you're looking for? Reach out directly to our student support and academic admissions team.
             </p>
           </div>

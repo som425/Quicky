@@ -1,0 +1,761 @@
+/* Quicky Complete Glassmorphism Design System
+ * STRICTLY SCOPED under .glass-scope so the finalized homepage (/) stays 100% unchanged.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --font-primary: 'Inter', sans-serif;
+
+  --font-xs: 12px;
+  --font-sm: 14px;
+  --font-base: 16px;
+  --font-lg: 18px;
+  --font-xl: 20px;
+  --font-2xl: 24px;
+  --font-3xl: 30px;
+  --font-4xl: 36px;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;
+
+  /* Dark Glassmorphism Palette (default spec) */
+  --bg-primary: #0B0C10;
+  --bg-secondary: #11131A;
+  --bg-tertiary: #181B24;
+
+  --glass-bg: rgba(255, 255, 255, 0.045);
+  --glass-bg-hover: rgba(255, 255, 255, 0.075);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.03);
+  --glass-bg-strong: rgba(17, 19, 26, 0.86);
+
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-border-hover: rgba(255, 255, 255, 0.16);
+
+  --glass-text-primary: #F8FAFC;
+  --glass-text-secondary: #A1A8B7;
+  --glass-text-muted: #737B8C;
+
+  --accent-primary: #2563EB;
+  --accent-hover: #3B82F6;
+  --accent-light: rgba(37, 99, 235, 0.15);
+
+  --success: #22C55E;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.20);
+  --glass-shadow-hover: 0 12px 36px rgba(0, 0, 0, 0.28);
+  --glass-modal-bg: rgba(17, 19, 26, 0.92);
+  --glass-sidebar-bg: rgba(11, 12, 16, 0.72);
+  --glass-navbar-bg: rgba(11, 12, 16, 0.68);
+  --glass-input-bg: rgba(255, 255, 255, 0.035);
+  --glass-input-border: rgba(255, 255, 255, 0.10);
+  --glass-table-head-bg: rgba(255, 255, 255, 0.035);
+  --glass-row-hover: rgba(255, 255, 255, 0.045);
+}
+
+:root[data-theme="light"] {
+  --bg-primary: #F4F6FA;
+  --bg-secondary: #FFFFFF;
+  --bg-tertiary: #EDF1F7;
+
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-hover: rgba(255, 255, 255, 0.90);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.56);
+  --glass-bg-strong: rgba(255, 255, 255, 0.92);
+
+  --glass-border: rgba(15, 23, 42, 0.08);
+  --glass-border-hover: rgba(15, 23, 42, 0.16);
+
+  --glass-text-primary: #111827;
+  --glass-text-secondary: #64748B;
+  --glass-text-muted: #94A3B8;
+
+  --accent-primary: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-light: rgba(37, 99, 235, 0.10);
+
+  --glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.06);
+  --glass-shadow-hover: 0 12px 36px rgba(15, 23, 42, 0.10);
+  --glass-modal-bg: rgba(255, 255, 255, 0.94);
+  --glass-sidebar-bg: rgba(255, 255, 255, 0.72);
+  --glass-navbar-bg: rgba(255, 255, 255, 0.70);
+  --glass-input-bg: rgba(255, 255, 255, 0.78);
+  --glass-input-border: rgba(15, 23, 42, 0.12);
+  --glass-table-head-bg: rgba(241, 245, 249, 0.85);
+  --glass-row-hover: rgba(37, 99, 235, 0.04);
+}
+
+/* ==========================================================================
+   Scoped Root Background & Typography (NON-HOMEPAGE PAGES ONLY)
+   ========================================================================== */
+
+.glass-scope {
+  font-family: var(--font-primary);
+  color: var(--glass-text-primary);
+  min-height: 100vh;
+}
+
+.glass-scope.app-background {
+  background:
+    radial-gradient(
+      ellipse at 15% 10%,
+      rgba(37, 99, 235, 0.09),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 85% 80%,
+      rgba(99, 102, 241, 0.06),
+      transparent 35%
+    ),
+    #0B0C10;
+  min-height: 100vh;
+}
+
+:root[data-theme="light"] .glass-scope.app-background {
+  background:
+    radial-gradient(
+      ellipse at 15% 10%,
+      rgba(37, 99, 235, 0.07),
+      transparent 40%
+    ),
+    radial-gradient(
+      ellipse at 85% 80%,
+      rgba(99, 102, 241, 0.05),
+      transparent 36%
+    ),
+    #F4F6FA;
+}
+
+/* Consistent typography hierarchy inside redesigned pages */
+.glass-scope h1 {
+  font-family: var(--font-primary);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+}
+
+.glass-scope h2 {
+  font-family: var(--font-primary);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.015em;
+}
+
+.glass-scope h3 {
+  font-family: var(--font-primary);
+  font-weight: var(--weight-semibold);
+}
+
+/* Keep decorative smallcaps clean & legible in Inter inside redesigned pages */
+.glass-scope .font-smallcaps {
+  font-variant-caps: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ==========================================================================
+   Reusable Glassmorphism Utility & Component Classes
+   ========================================================================== */
+
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow);
+  color: var(--glass-text-primary);
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.glass-card:hover {
+  background: var(--glass-bg-hover);
+  border-color: var(--glass-border-hover);
+}
+
+.glass-panel {
+  background: var(--glass-bg-subtle);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  color: var(--glass-text-primary);
+}
+
+.glass-modal {
+  background: var(--glass-modal-bg);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--glass-border-hover);
+  border-radius: 18px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  color: var(--glass-text-primary);
+}
+
+:root[data-theme="light"] .glass-modal {
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.16);
+}
+
+.glass-dropdown {
+  background: var(--glass-modal-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-border-hover);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.36);
+}
+
+:root[data-theme="light"] .glass-dropdown {
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+}
+
+.glass-sidebar {
+  background: var(--glass-sidebar-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid var(--glass-border);
+}
+
+.glass-navbar {
+  background: var(--glass-navbar-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  padding: 0.5625rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--glass-text-secondary);
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.sidebar-item:hover {
+  background: var(--glass-bg-hover);
+  color: var(--glass-text-primary);
+}
+
+.sidebar-item.active {
+  background: rgba(37, 99, 235, 0.16);
+  color: #60A5FA;
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+:root[data-theme="light"] .sidebar-item.active {
+  background: rgba(37, 99, 235, 0.11);
+  color: #2563EB;
+  border: 1px solid rgba(37, 99, 235, 0.22);
+}
+
+.btn-primary {
+  background: #2563EB;
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #3B82F6;
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: var(--glass-bg);
+  color: var(--glass-text-primary);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.2s ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--glass-bg-hover);
+  border-color: var(--glass-border-hover);
+}
+
+.glass-input {
+  background: var(--glass-input-bg);
+  border: 1px solid var(--glass-input-border);
+  border-radius: 10px;
+  color: var(--glass-text-primary);
+  padding: 12px 14px;
+  outline: none;
+  font-size: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.glass-input::placeholder {
+  color: var(--glass-text-muted);
+}
+
+.glass-input:focus {
+  border-color: #3B82F6;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.13);
+}
+
+.glass-table-wrap {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow);
+  overflow-x: auto;
+}
+
+.glass-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.glass-tab {
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--glass-text-secondary);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.glass-tab:hover {
+  color: var(--glass-text-primary);
+  background: var(--glass-bg-subtle);
+}
+
+.glass-tab.active {
+  background: rgba(37, 99, 235, 0.18);
+  color: #60A5FA;
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  font-weight: 600;
+}
+
+:root[data-theme="light"] .glass-tab.active {
+  background: #FFFFFF;
+  color: #2563EB;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.glass-tooltip {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border-hover);
+  border-radius: 8px;
+  color: var(--glass-text-primary);
+  font-size: 12px;
+  padding: 6px 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.glass-notification {
+  background: var(--glass-modal-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  box-shadow: var(--glass-shadow);
+  color: var(--glass-text-primary);
+}
+
+/* ==========================================================================
+   Automatic Harmonization for Existing UI Components Inside .glass-scope
+   (Protects .offer-letter-a4-sheet so printed A4 documents stay crisp white!)
+   ========================================================================== */
+
+/* Top Navbar */
+.glass-scope header.sticky {
+  background: var(--glass-navbar-bg) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--glass-border) !important;
+}
+
+/* Public non-home Footer */
+.glass-scope > footer {
+  background: var(--glass-sidebar-bg) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--glass-border) !important;
+}
+
+/* Classroom Workspace Header & Subnav */
+.glass-scope.classroom-glass > header.bg-slate-950 {
+  background: var(--glass-navbar-bg) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--glass-border) !important;
+}
+
+.glass-scope.classroom-glass main.bg-slate-950 {
+  background-color: transparent;
+}
+
+.glass-scope.classroom-glass .bg-slate-900 {
+  background: var(--glass-bg-subtle);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Cards & Surface Containers (exclude white A4 offer letters) */
+.dark .glass-scope .bg-white:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *),
+.dark .glass-scope .bg-white\/95:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *),
+.dark .glass-scope .bg-white\/90:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *),
+.dark .glass-scope .bg-white\/85:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *),
+.dark .glass-scope .bg-white\/80:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *),
+.dark .glass-scope .bg-white\/75:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *),
+.dark .glass-scope .dark\:bg-\[\#191A22\]:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *),
+.dark .glass-scope .dark\:bg-\[\#191A22\]\/90:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *) {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.dark .glass-scope .dark\:bg-\[\#101116\],
+.dark .glass-scope .dark\:bg-\[\#101116\]\/80 {
+  background-color: rgba(255, 255, 255, 0.032);
+}
+
+.dark .glass-scope .dark\:border-\[\#30313B\] {
+  border-color: var(--glass-border);
+}
+
+:root[data-theme="light"] .glass-scope .bg-white:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *),
+:root[data-theme="light"] .glass-scope .bg-white\/95:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *),
+:root[data-theme="light"] .glass-scope .bg-white\/90:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *) {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Ensure rounded-xl/2xl cards get crisp glass borders & shadows */
+.glass-scope .rounded-xl.border:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *),
+.glass-scope .rounded-2xl.border:not(.offer-letter-a4-sheet):not(.offer-letter-a4-sheet *) {
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-scope .rounded-xl.border.bg-white,
+.glass-scope .rounded-2xl.border.bg-white {
+  border-radius: 16px;
+}
+
+/* Subtle secondary surfaces (CardFooter, TableHeader, icon tiles) */
+.dark .glass-scope .bg-slate-50:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .bg-slate-50\/90:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .bg-slate-50\/70:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .bg-slate-50\/50:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .bg-slate-50\/75:not(.offer-letter-a4-sheet *) {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.dark .glass-scope .bg-slate-100:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .bg-slate-100\/70:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .bg-slate-100\/80:not(.offer-letter-a4-sheet *) {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="light"] .glass-scope .bg-slate-50\/70:not(.offer-letter-a4-sheet *),
+:root[data-theme="light"] .glass-scope .bg-slate-50\/50:not(.offer-letter-a4-sheet *) {
+  background-color: rgba(241, 245, 249, 0.62);
+}
+
+/* Modals (role="dialog") & Dropdown popovers */
+.dark .glass-scope [role="dialog"]:not(.offer-letter-modal-panel) {
+  background: var(--glass-modal-bg);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-color: var(--glass-border-hover);
+  border-radius: 18px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="light"] .glass-scope [role="dialog"]:not(.offer-letter-modal-panel) {
+  background: var(--glass-modal-bg);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-color: var(--glass-border-hover);
+  border-radius: 18px;
+}
+
+.dark .glass-scope .shadow-md.border-slate-200 {
+  background: var(--glass-modal-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-color: var(--glass-border-hover);
+}
+
+/* Borders & Dividers */
+.dark .glass-scope .border-slate-200:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .border-slate-200\/90:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .border-slate-200\/80:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .border-slate-100:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .border-slate-300:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .border-slate-800:not(.offer-letter-a4-sheet *) {
+  border-color: var(--glass-border);
+}
+
+.dark .glass-scope .divide-slate-100 > :not(:last-child),
+.dark .glass-scope .divide-slate-200 > :not(:last-child) {
+  border-color: var(--glass-border);
+}
+
+/* Typography Color Tokens inside Dark & Light Glass Scope */
+.dark .glass-scope .text-slate-900:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .text-slate-800:not(.offer-letter-a4-sheet *) {
+  color: var(--glass-text-primary);
+}
+
+.dark .glass-scope .text-slate-700:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .text-slate-600:not(.offer-letter-a4-sheet *) {
+  color: var(--glass-text-secondary);
+}
+
+.dark .glass-scope .text-slate-500:not(.offer-letter-a4-sheet *),
+.dark .glass-scope .text-slate-400:not(.offer-letter-a4-sheet *) {
+  color: var(--glass-text-muted);
+}
+
+:root[data-theme="light"] .glass-scope .text-slate-900:not(.offer-letter-a4-sheet *),
+:root[data-theme="light"] .glass-scope .text-slate-100:not(.bg-slate-900 *):not(.bg-blue-600 *):not(.offer-letter-a4-sheet *),
+:root[data-theme="light"] .glass-scope .text-slate-200:not(.bg-slate-900 *):not(.bg-blue-600 *):not(.offer-letter-a4-sheet *) {
+  color: var(--glass-text-primary);
+}
+
+:root[data-theme="light"] .glass-scope .text-slate-600:not(.offer-letter-a4-sheet *),
+:root[data-theme="light"] .glass-scope .text-slate-500:not(.offer-letter-a4-sheet *),
+:root[data-theme="light"] .glass-scope .text-slate-400:not(.bg-slate-900 *):not(.offer-letter-a4-sheet *) {
+  color: var(--glass-text-secondary);
+}
+
+:root[data-theme="light"] .glass-scope .bg-amber-950\/20 {
+  background-color: rgba(245, 158, 11, 0.10);
+  border-color: rgba(245, 158, 11, 0.32);
+}
+
+:root[data-theme="light"] .glass-scope .text-amber-300,
+:root[data-theme="light"] .glass-scope .text-amber-200\/80 {
+  color: #92400E;
+}
+
+/* Classroom light-mode legibility guard (Classroom originally used dark slate classes) */
+:root[data-theme="light"] .glass-scope.classroom-glass {
+  color: var(--glass-text-primary);
+}
+
+:root[data-theme="light"] .glass-scope.classroom-glass > header {
+  background: var(--glass-navbar-bg) !important;
+  color: var(--glass-text-primary) !important;
+}
+
+:root[data-theme="light"] .glass-scope.classroom-glass > header .text-slate-200,
+:root[data-theme="light"] .glass-scope.classroom-glass > header .text-slate-300,
+:root[data-theme="light"] .glass-scope.classroom-glass > header .text-slate-400,
+:root[data-theme="light"] .glass-scope.classroom-glass > header a,
+:root[data-theme="light"] .glass-scope.classroom-glass > header h2 {
+  color: var(--glass-text-primary) !important;
+}
+
+:root[data-theme="light"] .glass-scope.classroom-glass .bg-slate-900,
+:root[data-theme="light"] .glass-scope.classroom-glass .bg-slate-950 {
+  background: var(--glass-bg);
+  color: var(--glass-text-primary);
+}
+
+:root[data-theme="light"] .glass-scope.classroom-glass .text-slate-300 {
+  color: var(--glass-text-secondary);
+}
+
+/* Inputs, Selects & Textareas */
+.dark .glass-scope input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.offer-letter-a4-sheet *),
+.dark .glass-scope select:not(.offer-letter-a4-sheet *),
+.dark .glass-scope textarea:not(.offer-letter-a4-sheet *) {
+  background: var(--glass-input-bg);
+  border-color: var(--glass-input-border);
+  border-radius: 10px;
+  color: #F8FAFC;
+  outline: none;
+}
+
+.dark .glass-scope input:not([type="checkbox"]):not([type="radio"]):not([type="file"])::placeholder,
+.dark .glass-scope textarea::placeholder {
+  color: #737B8C;
+}
+
+.dark .glass-scope input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.dark .glass-scope select:focus,
+.dark .glass-scope textarea:focus {
+  border-color: #3B82F6;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.13);
+}
+
+.dark .glass-scope select option {
+  background-color: #11131A;
+  color: #F8FAFC;
+}
+
+:root[data-theme="light"] .glass-scope input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.offer-letter-a4-sheet *),
+:root[data-theme="light"] .glass-scope select:not(.offer-letter-a4-sheet *),
+:root[data-theme="light"] .glass-scope textarea:not(.offer-letter-a4-sheet *) {
+  background: var(--glass-input-bg);
+  border-color: var(--glass-input-border);
+  border-radius: 10px;
+  color: #111827;
+}
+
+:root[data-theme="light"] .glass-scope input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+:root[data-theme="light"] .glass-scope select:focus,
+:root[data-theme="light"] .glass-scope textarea:focus {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.13);
+}
+
+/* Primary & Secondary Buttons inside .glass-scope */
+.glass-scope button.bg-blue-600 {
+  background-color: #2563EB;
+  border-color: rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+  font-weight: 600;
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glass-scope button.bg-blue-600:hover:not(:disabled) {
+  background-color: #3B82F6;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.28);
+}
+
+.dark .glass-scope button.bg-white:not(.offer-letter-a4-sheet *) {
+  background: var(--glass-bg);
+  color: var(--glass-text-primary);
+  border-color: var(--glass-border);
+  border-radius: 10px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dark .glass-scope button.bg-white:not(.offer-letter-a4-sheet *):hover:not(:disabled) {
+  background: var(--glass-bg-hover);
+  border-color: var(--glass-border-hover);
+}
+
+/* Tables inside .glass-scope */
+.glass-scope table thead {
+  background: var(--glass-table-head-bg);
+}
+
+.glass-scope table tbody tr:hover {
+  background: var(--glass-row-hover);
+}
+
+/* Semantic Status Tokens inside dark glass mode */
+.dark .glass-scope .bg-emerald-50 {
+  background-color: rgba(34, 197, 94, 0.14);
+}
+.dark .glass-scope .text-emerald-700,
+.dark .glass-scope .text-emerald-800 {
+  color: #4ADE80;
+}
+.dark .glass-scope .border-emerald-200 {
+  border-color: rgba(34, 197, 94, 0.30);
+}
+
+.dark .glass-scope .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+.dark .glass-scope .text-amber-700,
+.dark .glass-scope .text-amber-800,
+.dark .glass-scope .text-amber-900 {
+  color: #FBBF24;
+}
+.dark .glass-scope .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.30);
+}
+
+.dark .glass-scope .bg-rose-50,
+.dark .glass-scope .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+.dark .glass-scope .text-rose-700,
+.dark .glass-scope .text-rose-800,
+.dark .glass-scope .text-red-700,
+.dark .glass-scope .text-red-600 {
+  color: #F87171;
+}
+.dark .glass-scope .border-rose-200,
+.dark .glass-scope .border-red-200 {
+  border-color: rgba(239, 68, 68, 0.30);
+}
+
+.dark .glass-scope .bg-blue-50,
+.dark .glass-scope .bg-blue-50\/70,
+.dark .glass-scope .bg-blue-50\/90 {
+  background-color: rgba(37, 99, 235, 0.15);
+}
+.dark .glass-scope .text-blue-700,
+.dark .glass-scope .text-blue-900,
+.dark .glass-scope .text-blue-950 {
+  color: #60A5FA;
+}
+.dark .glass-scope .border-blue-200 {
+  border-color: rgba(59, 130, 246, 0.32);
+}
+
+/* Offer Letter A4 print sheet isolation */
+.glass-scope .offer-letter-a4-sheet {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.glass-scope .offer-letter-a4-sheet h1,
+.glass-scope .offer-letter-a4-sheet h2,
+.glass-scope .offer-letter-a4-sheet h3,
+.glass-scope .offer-letter-a4-sheet p,
+.glass-scope .offer-letter-a4-sheet li,
+.glass-scope .offer-letter-a4-sheet strong {
+  color: inherit;
+}
+
+/* Smooth glass scrollbars */
+.glass-scope ::-webkit-scrollbar-thumb {
+  background: rgba(161, 168, 183, 0.25);
+  border-radius: 9999px;
+}
+
+.glass-scope ::-webkit-scrollbar-thumb:hover {
+  background: rgba(161, 168, 183, 0.45);
+}

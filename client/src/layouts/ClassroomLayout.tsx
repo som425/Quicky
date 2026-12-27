@@ -480,7 +480,7 @@ export const ClassroomLayout = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-900 text-slate-100">
+    <div className="glass-scope app-background classroom-glass min-h-screen flex flex-col">
       {/* Classroom Header */}
       <header className="h-12 bg-slate-950 border-b border-slate-800 px-4 flex items-center justify-between z-30 shrink-0">
         <div className="flex items-center gap-3">

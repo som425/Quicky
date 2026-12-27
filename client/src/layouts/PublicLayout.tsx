@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Outlet, Link, NavLink } from 'react-router-dom';
+import { Outlet, Link, NavLink, useLocation } from 'react-router-dom';
 import { X, LayoutDashboard, LogOut } from 'lucide-react';
 import { TopNavbar } from '../components/ui/TopNavbar';
 import { Button } from '../components/ui/Button';
@@ -9,9 +9,17 @@ import { useAuth } from '../contexts/AuthContext';
 export const PublicLayout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, isAuthenticated, logout } = useAuth();
+  const { pathname } = useLocation();
+  const isHome = pathname === '/';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#faf9f8] text-slate-900">
+    <div
+      className={
+        isHome
+          ? 'min-h-screen flex flex-col bg-[#faf9f8] text-slate-900'
+          : 'glass-scope app-background min-h-screen flex flex-col'
+      }
+    >
       <TopNavbar
         brandName="Quicky"
         brandHref="/"
@@ -78,7 +86,13 @@ export const PublicLayout = () => {
 
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-1 shadow-sm">
+        <div
+          className={
+            isHome
+              ? 'md:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-1 shadow-sm'
+              : 'md:hidden glass-sidebar border-r-0 border-b border-[var(--glass-border)] px-4 py-3 space-y-1'
+          }
+        >
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
             <span className="text-[11px] font-semibold font-smallcaps text-slate-400">Navigation</span>
             <button

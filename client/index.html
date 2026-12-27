@@ -103,6 +103,7 @@
           saved === 'dark' ||
           (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         var root = document.documentElement;
+        root.setAttribute('data-theme', isDark ? 'dark' : 'light');
         if (isDark) {
           root.classList.add('dark');
           root.style.colorScheme = 'dark';
