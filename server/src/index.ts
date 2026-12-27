@@ -22,11 +22,18 @@ const allowedOrigins = Array.from(
   ])
 );
 
+const allowedOriginRegex = /^https:\/\/(quicky-com|frontend-quicky|quicky-gilt)(-[a-z0-9-]+)?\.vercel\.app$/;
+
 // Security
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+    const clean = origin?.replace(/\/+$/, '');
+    if (!clean || allowedOrigins.includes(clean) || allowedOriginRegex.test(clean)) {
       callback(null, true);
     } else {
       callback(null, false);

@@ -93,13 +93,16 @@ export default function Login({ isAdminPortal = false }: { isAdminPortal?: boole
         typeof resData?.message === 'string' && resData.message.trim()
           ? resData.message
           : null;
-      const fallbackMessage = !err.response
-        ? 'Unable to connect to the authentication server. Please check your connection or backend URL/CORS settings.'
-        : status && status >= 500
-          ? 'The authentication server encountered an error. Please try again in a moment.'
-          : isAdminPortal
-            ? 'Invalid administrator email or password.'
-            : 'Invalid email or password.';
+      const fallbackMessage =
+        err.code === 'ECONNABORTED'
+          ? 'The authentication server took too long to respond (it may be waking up). Please click Sign In again.'
+          : !err.response
+            ? `Unable to reach the authentication server (${err.message || 'network/CORS error'}). Please wait a moment and try again.`
+            : status && status >= 500
+              ? 'The authentication server encountered an error. Please try again in a moment.'
+              : isAdminPortal
+                ? 'Invalid administrator email or password.'
+                : 'Invalid email or password.';
       setErrorMsg(serverMessage || fallbackMessage);
     } finally {
       setIsLoading(false);
