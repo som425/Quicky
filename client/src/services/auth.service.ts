@@ -1,4 +1,4 @@
-import api from '../lib/api';
+import api, { API_BASE_URL } from '../lib/api';
 
 export interface User {
   id: string;
@@ -95,8 +95,7 @@ export const authService = {
   },
 
   getGoogleLoginUrl(): string {
-    const baseUrl = import.meta.env.VITE_API_URL || '/api';
-    return `${baseUrl}/auth/google`;
+    return `${API_BASE_URL}/auth/google`;
   },
 
   clearScope(scope: AuthScope) {

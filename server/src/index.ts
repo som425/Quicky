@@ -22,7 +22,8 @@ const allowedOrigins = Array.from(
   ])
 );
 
-const allowedOriginRegex = /^https:\/\/(quicky-com|frontend-quicky|quicky-gilt)(-[a-z0-9-]+)?\.vercel\.app$/;
+const allowedOriginRegex =
+  /^https:\/\/(?:(?:quicky-com|frontend-quicky|quicky-gilt)(?:-[a-z0-9-]+)?\.vercel\.app|(?:[a-z0-9-]+\.)*quicky[a-z0-9-]*\.(?:com|in|org|net|co|io|xyz))$/;
 
 // Security
 app.use(

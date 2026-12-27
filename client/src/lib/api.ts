@@ -1,9 +1,12 @@
 import axios from 'axios';
 
 const rawApiBaseUrl = import.meta.env.VITE_API_URL || '/api';
-const isVercelHost =
-  typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app');
-const API_BASE_URL = isVercelHost ? '/api' : rawApiBaseUrl;
+const isLocalHost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+// In production (Vercel + any custom domain mapped to Vercel), always route API requests
+// through the same-origin /api proxy rewrite so CORS preflights never occur.
+export const API_BASE_URL = isLocalHost ? rawApiBaseUrl : '/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
