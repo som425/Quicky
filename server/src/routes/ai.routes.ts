@@ -1,10 +1,6 @@
 /**
  * AI & Knowledge Routes — /api/ai
  *
- * General Platform Assistant:
- *   GET    /general/status             — Gemini readiness + indexed general source count (never exposes API key)
- *   POST   /general/chat               — Public/student General Platform Assistant
- *
  * Internship Classroom Assistant:
  *   POST   /classroom/:courseId/chat   — Authenticated + enrollment-verified isolated Classroom Assistant
  *
@@ -31,7 +27,6 @@ import { ApiResponse } from '../utils/apiResponse';
 import { verifyToken } from '../utils/jwt';
 import {
   isGeminiConfigured,
-  askGeneralAssistant,
   askClassroomAssistant,
   listKnowledgeSources,
   createKnowledgeSource,
@@ -103,39 +98,13 @@ const supportTicketSchema = z.object({
   courseId: z.string().optional(),
   guestName: z.string().max(120).optional(),
   guestEmail: z.string().email().optional().or(z.literal('')),
-  source: z.enum(['GENERAL_ASSISTANT', 'CLASSROOM_ASSISTANT', 'SUPPORT_CENTER']).default('GENERAL_ASSISTANT'),
+  source: z.enum(['CLASSROOM_ASSISTANT', 'SUPPORT_CENTER']).default('SUPPORT_CENTER'),
   subject: z.string().min(3, 'Subject must be at least 3 characters').max(200),
   description: z.string().min(10, 'Description must be at least 10 characters').max(5000),
   aiTranscript: z.string().max(10000).optional(),
 });
 
-// ─── 1. General Platform Assistant ───────────────────────────────────────────
-
-router.get('/general/status', async (_req: Request, res: Response) => {
-  try {
-    const indexedCount = await prisma.knowledgeSource.count({
-      where: { scope: 'GENERAL', processingStatus: 'INDEXED', isActive: true },
-    });
-    return ApiResponse.success(res, {
-      geminiConfigured: isGeminiConfigured(),
-      indexedSources: indexedCount,
-    });
-  } catch (err: any) {
-    return ApiResponse.error(res, err.message || 'Failed to check AI status', 500);
-  }
-});
-
-router.post('/general/chat', validate(chatSchema), async (req: Request, res: Response) => {
-  try {
-    const { message, history } = req.body as z.infer<typeof chatSchema>;
-    const reply = await askGeneralAssistant({ message, history });
-    return ApiResponse.success(res, reply);
-  } catch (err: any) {
-    return ApiResponse.error(res, err.message || 'General assistant failed', 500);
-  }
-});
-
-// ─── 2. Internship-Specific Classroom Assistant ──────────────────────────────
+// ─── Internship-Specific Classroom Assistant ──────────────────────────────────
 
 router.post(
   '/classroom/:courseId/chat',

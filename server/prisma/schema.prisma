@@ -71,6 +71,14 @@ model User {
   supportTickets  SupportTicket[]
   notifications   Notification[]
 
+  // Referral relations
+  referralCode            ReferralCode?
+  attributionsGiven       ReferralAttribution[] @relation("ReferrerAttributions")
+  attributionReceived     ReferralAttribution?  @relation("ReferredAttribution")
+  referralTransactionsOut ReferralTransaction[] @relation("ReferrerTransactions")
+  referralTransactionsIn  ReferralTransaction[] @relation("ReferredTransactions")
+  referralRewards         ReferralReward[]
+
   // Instructor relations
   courses       Course[]     @relation("InstructorCourses")
 
@@ -870,4 +878,142 @@ model PlatformSettings {
   updatedAt                   DateTime @updatedAt
 
   @@map("platform_settings")
+}
+
+// ==========================================
+// REFERRAL & AMAZON REWARDS SYSTEM
+// ==========================================
+
+enum ReferralTransactionStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  REVERSED
+}
+
+enum ReferralRewardStatus {
+  UNLOCKED
+  APPROVED
+  DELIVERED
+  REJECTED
+}
+
+model ReferralCampaign {
+  id                  String   @id @default("default")
+  name                String   @default("Quicky Amazon Rewards Program")
+  description         String   @default("Refer friends to Quicky internships and earn cumulative Amazon Gift Card milestones.")
+  isActive            Boolean  @default(true)
+  requirePaidPurchase Boolean  @default(false)
+  minOrderAmount      Float    @default(0)
+  verificationHours   Int      @default(0)
+  updatedBy           String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@map("referral_campaigns")
+}
+
+model ReferralCode {
+  id                   String    @id @default(cuid())
+  userId               String    @unique
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code                 String    @unique
+  isActive             Boolean   @default(true)
+  activatedAt          DateTime  @default(now())
+  activatedByPaymentId String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  attributions         ReferralAttribution[]
+
+  @@index([code])
+  @@map("referral_codes")
+}
+
+model ReferralAttribution {
+  id               String   @id @default(cuid())
+  referrerUserId   String
+  referrer         User     @relation("ReferrerAttributions", fields: [referrerUserId], references: [id], onDelete: Cascade)
+  referredUserId   String   @unique
+  referred         User     @relation("ReferredAttribution", fields: [referredUserId], references: [id], onDelete: Cascade)
+  referralCodeId   String
+  referralCode     ReferralCode @relation(fields: [referralCodeId], references: [id], onDelete: Cascade)
+  lockedAt         DateTime @default(now())
+  isSuspicious     Boolean  @default(false)
+  suspiciousReason String?
+  ipAddress        String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  transaction      ReferralTransaction?
+
+  @@index([referrerUserId])
+  @@index([referralCodeId])
+  @@map("referral_attributions")
+}
+
+model ReferralTransaction {
+  id                      String                    @id @default(cuid())
+  attributionId           String                    @unique
+  attribution             ReferralAttribution       @relation(fields: [attributionId], references: [id], onDelete: Cascade)
+  referrerUserId          String
+  referrer                User                      @relation("ReferrerTransactions", fields: [referrerUserId], references: [id], onDelete: Cascade)
+  referredUserId          String                    @unique
+  referred                User                      @relation("ReferredTransactions", fields: [referredUserId], references: [id], onDelete: Cascade)
+  paymentId               String                    @unique
+  courseId                String
+  amount                  Float                     @default(0)
+  status                  ReferralTransactionStatus @default(PENDING)
+  eligibleAt              DateTime                  @default(now())
+  verifiedAt              DateTime?
+  reversedAt              DateTime?
+  reversalReason          String?
+  milestoneCountAtVerify  Int?
+  createdAt               DateTime                  @default(now())
+  updatedAt               DateTime                  @updatedAt
+
+  @@index([referrerUserId, status, verifiedAt])
+  @@index([status])
+  @@map("referral_transactions")
+}
+
+model ReferralMilestone {
+  id            String   @id @default(cuid())
+  referralCount Int      @unique
+  rewardAmount  Float
+  maskedDisplay String
+  title         String
+  badgeLabel    String   @default("Milestone")
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  rewards       ReferralReward[]
+
+  @@index([isActive, referralCount])
+  @@map("referral_milestones")
+}
+
+model ReferralReward {
+  id            String               @id @default(cuid())
+  userId        String
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestoneId   String
+  milestone     ReferralMilestone    @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  referralCount Int
+  rewardAmount  Float
+  status        ReferralRewardStatus @default(UNLOCKED)
+  voucherCode   String?
+  adminNotes    String?
+  claimedAt     DateTime             @default(now())
+  approvedAt    DateTime?
+  deliveredAt   DateTime?
+  updatedBy     String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  @@unique([userId, milestoneId])
+  @@index([userId, status])
+  @@map("referral_rewards")
 }

@@ -13,8 +13,12 @@
   <meta name="keywords"
     content="Quicky, Quicky LMS, quick internship, quickly internship, internship, internship near me, internship in sati, sati, web dev internship, android dev internship, ai, ai internship, nptl, interpe, engineering internships, tech internships, hands-on coding cohorts, Web3 internship, cybersecurity internship, online learning workspace" />
   <meta name="author" content="Quicky" />
-  <meta name="robots" content="index, follow" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+  <meta name="geo.region" content="IN" />
+  <meta name="geo.placename" content="India" />
+  <meta name="language" content="English" />
   <link rel="canonical" href="https://frontend-quicky.vercel.app/" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://frontend-quicky.vercel.app/llms.txt" />
 
   <!-- Open Graph / Social Sharing -->
   <meta property="og:type" content="website" />
@@ -32,7 +36,7 @@
     content="Accelerate your tech career with hands-on engineering internships, live mentor classes, and structured cohort learning on Quicky." />
   <meta name="twitter:image" content="https://frontend-quicky.vercel.app/quicky-logo.jpg" />
 
-  <!-- Structured Data (JSON-LD) -->
+  <!-- Structured Data (JSON-LD for WEO & GEO) -->
   <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -40,14 +44,53 @@
           {
             "@type": "EducationalOrganization",
             "name": "Quicky",
+            "alternateName": ["Quicky LMS", "Quicky Internships"],
             "url": "https://frontend-quicky.vercel.app/",
             "logo": "https://frontend-quicky.vercel.app/quicky-logo.jpg",
-            "description": "Engineering internships and hands-on cohort learning workspace."
+            "description": "Engineering internships and hands-on cohort learning workspace for web development, android development, AI, Web3, and cybersecurity.",
+            "areaServed": {
+              "@type": "Country",
+              "name": "India"
+            },
+            "knowsAbout": [
+              "Web Development Internship",
+              "Android Development Internship",
+              "Artificial Intelligence Internship",
+              "Web3 Engineering",
+              "Cybersecurity Internship",
+              "Engineering Internships"
+            ]
           },
           {
             "@type": "WebSite",
             "name": "Quicky LMS",
-            "url": "https://frontend-quicky.vercel.app/"
+            "url": "https://frontend-quicky.vercel.app/",
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://frontend-quicky.vercel.app/courses?search={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is Quicky LMS?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Quicky LMS is an engineering internship and cohort learning platform offering hands-on tracks in Web Development, Android Development, AI, Web3, and Cybersecurity with live mentor classes, projects, and verified certificates."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do students enroll in an internship on Quicky?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Students can browse available internships on the Explore Internships page, choose a cohort batch, and enroll directly to unlock their personal classroom, live sessions, assignments, and projects."
+                }
+              }
+            ]
           }
         ]
       }

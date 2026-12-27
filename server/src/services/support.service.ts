@@ -61,15 +61,15 @@ export async function createSupportTicketRecord(params: {
   guestEmail?: string;
   source?: string;
   category?:
-    | 'GENERAL'
-    | 'REGISTRATION'
-    | 'ENROLLMENT'
-    | 'PAYMENT_BILLING'
-    | 'CLASSROOM_CONTENT'
-    | 'LIVE_CLASS'
-    | 'ASSIGNMENT'
-    | 'CERTIFICATE'
-    | 'TECHNICAL';
+  | 'GENERAL'
+  | 'REGISTRATION'
+  | 'ENROLLMENT'
+  | 'PAYMENT_BILLING'
+  | 'CLASSROOM_CONTENT'
+  | 'LIVE_CLASS'
+  | 'ASSIGNMENT'
+  | 'CERTIFICATE'
+  | 'TECHNICAL';
   subject: string;
   description: string;
   aiTranscript?: string;

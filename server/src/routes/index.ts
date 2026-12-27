@@ -12,6 +12,7 @@ import aiRoutes from './ai.routes';
 import supportRoutes from './support.routes';
 import notificationRoutes from './notification.routes';
 import platformRoutes from './platform.routes';
+import referralRoutes from '../modules/referral/referral.routes';
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use('/ai', aiRoutes);
 router.use('/support', supportRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/platform', platformRoutes);
+router.use('/referrals', referralRoutes);
 
 export default router;

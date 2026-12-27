@@ -26,7 +26,6 @@ export const PublicLayout = () => {
               { to: '/courses', label: 'Explore Internships' },
               { to: '/about', label: 'About' },
               { to: '/faqs', label: 'FAQs' },
-              { to: '/assistant', label: 'AI Help' },
               { to: '/contact', label: 'Contact' },
             ].map((item) => (
               <NavLink
@@ -95,7 +94,6 @@ export const PublicLayout = () => {
             { to: '/courses', label: 'Explore Internships' },
             { to: '/about', label: 'About' },
             { to: '/faqs', label: 'FAQs' },
-            { to: '/assistant', label: 'AI Help' },
             { to: '/contact', label: 'Contact' },
           ].map((item) => (
             <Link

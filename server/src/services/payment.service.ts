@@ -3,6 +3,7 @@ import prisma from '../config/database';
 import { env } from '../config/env';
 import { PaymentStatus, EnrollmentStatus } from '@prisma/client';
 import { notifyUser } from './notification.service';
+import { referralService } from '../modules/referral/referral.service';
 
 export interface RazorpayOrderResult {
   isFree: boolean;
@@ -329,8 +330,10 @@ export const paymentService = {
     courseId: string;
     batchId?: string;
     couponCode?: string;
+    referralCode?: string;
+    ipAddress?: string;
   }) {
-    const { userId, courseId, batchId, couponCode } = params;
+    const { userId, courseId, batchId, couponCode, referralCode, ipAddress } = params;
 
     const course = await prisma.course.findUnique({
       where: { id: courseId },
@@ -418,6 +421,15 @@ export const paymentService = {
       }).catch(() => {});
     }
 
+    await referralService.handleVerifiedPurchase({
+      userId,
+      paymentId: payment.id,
+      courseId,
+      amount: 0,
+      referralCode,
+      ipAddress,
+    }).catch(() => {});
+
     return { enrollment, payment };
   },
 
@@ -429,8 +441,10 @@ export const paymentService = {
     courseId: string;
     batchId?: string;
     couponCode?: string;
+    referralCode?: string;
+    ipAddress?: string;
   }) {
-    const { userId, courseId, batchId, couponCode } = params;
+    const { userId, courseId, batchId, couponCode, referralCode, ipAddress } = params;
 
     const course = await prisma.course.findUnique({
       where: { id: courseId },
@@ -510,6 +524,15 @@ export const paymentService = {
         data: { usedCount: { increment: 1 } },
       }).catch(() => {});
     }
+
+    await referralService.handleVerifiedPurchase({
+      userId,
+      paymentId: payment.id,
+      courseId,
+      amount: finalAmount,
+      referralCode,
+      ipAddress,
+    }).catch(() => {});
 
     return { enrollment, payment };
   },
@@ -654,6 +677,13 @@ export const paymentService = {
       link: `/classroom/${courseId}`,
       dedupeKey: `enrollment:${enrollment.id}:active`,
     });
+
+    await referralService.handleVerifiedPurchase({
+      userId,
+      paymentId: payment.id,
+      courseId,
+      amount: Number(payment.amount || 0),
+    }).catch(() => {});
 
     return {
       alreadyVerified: false,
@@ -849,6 +879,8 @@ export const paymentService = {
         status: PaymentStatus.REFUNDED,
       },
     });
+
+    await referralService.handlePaymentRefundReversal(payment.id, reason).catch(() => {});
 
     // If full refund, deactivate student enrollment
     if (refundAmount >= payment.amount) {

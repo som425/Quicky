@@ -35,12 +35,12 @@ const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard'));
 const MyInternships = lazy(() => import('./pages/student/MyInternships'));
 const MyProgress = lazy(() => import('./pages/student/MyProgress'));
 const StudentCalendar = lazy(() => import('./pages/student/StudentCalendar'));
-const StudentAIAssistant = lazy(() => import('./pages/student/StudentAIAssistant'));
 const StudentNotifications = lazy(() => import('./pages/student/StudentNotifications'));
 const StudentPayments = lazy(() => import('./pages/student/StudentPayments'));
 const StudentSettings = lazy(() => import('./pages/student/StudentSettings'));
 const StudentSupport = lazy(() => import('./pages/student/StudentSupport'));
 const StudentCertificates = lazy(() => import('./pages/student/StudentCertificates'));
+const ReferralPage = lazy(() => import('./pages/student/ReferralPage'));
 
 // Admin Console Pages
 const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'));
@@ -49,6 +49,7 @@ const StudentManagement = lazy(() => import('./pages/admin/StudentManagement'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const AdminClassroomConsole = lazy(() => import('./pages/admin/AdminClassroomConsole'));
 const AdminPaymentManagement = lazy(() => import('./pages/admin/AdminPaymentManagement'));
+const AdminReferralManagement = lazy(() => import('./pages/admin/AdminReferralManagement'));
 const AdminCertificateManagement = lazy(() => import('./pages/admin/AdminCertificateManagement'));
 const AdminAIManagement = lazy(() => import('./pages/admin/AdminAIManagement'));
 const AdminSupportManagement = lazy(() => import('./pages/admin/AdminSupportManagement'));
@@ -118,11 +119,6 @@ const ROUTE_SEO_META: Record<string, { title: string; description: string; noind
     title: 'Contact Us | Quicky LMS',
     description:
       'Get in touch with the Quicky admissions and support team for program inquiries, cohort timelines, and partnerships.',
-  },
-  '/assistant': {
-    title: 'AI Help Assistant | Quicky LMS',
-    description:
-      'Ask the Quicky AI Assistant about internship registration, enrollment, platform navigation, and support.',
   },
   '/login': {
     title: 'Sign In | Quicky LMS',
@@ -233,7 +229,6 @@ export default function App() {
           <Route path="/internships" element={<Navigate to="/courses" replace />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/faqs" element={<FAQs />} />
-          <Route path="/assistant" element={<StudentAIAssistant />} />
           <Route path="/login" element={<Login />} />
           <Route path="/admin/login" element={<Login isAdminPortal />} />
           <Route path="/register" element={<Register />} />
@@ -252,11 +247,11 @@ export default function App() {
             <Route path="explore" element={<ExploreInternships />} />
             <Route path="progress" element={<MyProgress />} />
             <Route path="calendar" element={<StudentCalendar />} />
-            <Route path="ai-assistant" element={<StudentAIAssistant />} />
             <Route path="notifications" element={<StudentNotifications />} />
             <Route path="support" element={<StudentSupport />} />
             <Route path="payments" element={<StudentPayments />} />
             <Route path="certificates" element={<StudentCertificates />} />
+            <Route path="referrals" element={<ReferralPage />} />
             <Route path="settings" element={<StudentSettings />} />
           </Route>
         </Route>
@@ -273,6 +268,7 @@ export default function App() {
           <Route path="/admin" element={<AdminDashboardLayout />}>
             <Route index element={<AdminOverview />} />
             <Route path="courses" element={<InternshipManagement />} />
+            <Route path="referrals" element={<AdminReferralManagement />} />
             <Route path="classroom/:courseId" element={<AdminClassroomConsole />} />
             <Route path="students" element={<StudentManagement />} />
             <Route

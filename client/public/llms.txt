@@ -1,0 +1,21 @@
+# Quicky (Quicky LMS)
+
+> Quicky is an engineering internship and cohort-based learning workspace built for college students and aspiring software engineers in India (including SATI and engineering campuses nationwide).
+
+## Core Offerings
+- **Hands-On Engineering Internships**: Structured tracks in Web Development, Android Development, Artificial Intelligence (AI), Web3, and Cybersecurity.
+- **Live Mentor Sessions & Recordings**: Scheduled live classes with Zoom links and session recordings.
+- **Practical Assignments & Capstone Projects**: Real-world coding assignments, GitHub/demo submissions, mentor evaluation, and progress tracking.
+- **Classroom AI Assistant**: Course-isolated AI assistant trained on each internship's syllabus, lectures, and study materials.
+- **Verified Completion Certificates**: Admin-issued certificates with preview and PDF download for enrolled learners.
+
+## Public Pages
+- [Home](https://frontend-quicky.vercel.app/): Overview of Quicky engineering internships, learning workflow, and learner outcomes.
+- [Explore Internships](https://frontend-quicky.vercel.app/courses): Browse active engineering internships, cohorts, and enrollment details.
+- [About Quicky](https://frontend-quicky.vercel.app/about): Mission and engineering internship methodology.
+- [FAQs](https://frontend-quicky.vercel.app/faqs): Answers about registration, enrollment, live classes, assignments, and certificates.
+- [Contact](https://frontend-quicky.vercel.app/contact): Admissions, cohort inquiries, and partnership support.
+
+## Crawling & Indexing Policy
+- Public informational pages and `/courses` are open for search and AI indexing.
+- Private portals (`/student`, `/admin`, `/classroom`, `/auth`, `/login`, `/register`) are restricted and must not be indexed.

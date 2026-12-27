@@ -1,0 +1,37 @@
+/* Referral & Amazon Rewards System Styles */
+
+.referral-masked-digits {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  letter-spacing: 0.04em;
+}
+
+.referral-masked-digits .masked-suffix {
+  display: inline-block;
+  filter: blur(2.6px);
+  opacity: 0.78;
+  user-select: none;
+  transition: filter 0.25s ease, opacity 0.25s ease;
+}
+
+.referral-milestone-card:hover .referral-masked-digits .masked-suffix {
+  filter: blur(1.8px);
+  opacity: 0.9;
+}
+
+.referral-progress-bar-fill {
+  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.referral-podium-1 {
+  background: linear-gradient(145deg, rgba(251, 191, 36, 0.14), rgba(245, 158, 11, 0.04));
+}
+
+.referral-podium-2 {
+  background: linear-gradient(145deg, rgba(148, 163, 184, 0.14), rgba(100, 116, 139, 0.04));
+}
+
+.referral-podium-3 {
+  background: linear-gradient(145deg, rgba(217, 119, 6, 0.12), rgba(180, 83, 9, 0.04));
+}

@@ -297,7 +297,6 @@ const PROVIDERS: ProviderMeta[] = [
     name: 'Google Gemini AI',
     category: 'AI Assistance',
     capabilities: [
-      'General Platform Assistant (Registration, Payments, FAQs)',
       'Isolated Internship Classroom Assistant',
       'Safe fallback & support ticket escalation',
     ],

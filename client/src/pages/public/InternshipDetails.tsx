@@ -27,6 +27,7 @@ import {
 } from '../../components/ui';
 import { courseService, Course } from '../../services/public.service';
 import { paymentService } from '../../services/payment.service';
+import { referralService } from '../../services/referralService';
 import { useAuth } from '../../contexts/AuthContext';
 import { studentService } from '../../services/student.service';
 
@@ -49,6 +50,11 @@ export default function InternshipDetails() {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
   const [checkingCoupon, setCheckingCoupon] = useState(false);
+  const [referralInput, setReferralInput] = useState('');
+  const [appliedReferralCode, setAppliedReferralCode] = useState<string | null>(null);
+  const [referralError, setReferralError] = useState<string | null>(null);
+  const [referralSuccess, setReferralSuccess] = useState<string | null>(null);
+  const [checkingReferral, setCheckingReferral] = useState(false);
   const [processingCheckout, setProcessingCheckout] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<'REVIEW' | 'PROCESSING' | 'SUCCESS'>('REVIEW');
 
@@ -65,6 +71,24 @@ export default function InternshipDetails() {
           if (descEl && data.description) {
             descEl.setAttribute('content', data.description.slice(0, 160));
           }
+          let ldScript = document.getElementById('course-jsonld') as HTMLScriptElement | null;
+          if (!ldScript) {
+            ldScript = document.createElement('script');
+            ldScript.id = 'course-jsonld';
+            ldScript.type = 'application/ld+json';
+            document.head.appendChild(ldScript);
+          }
+          ldScript.textContent = JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'Course',
+            name: data.title,
+            description: data.description || data.title,
+            provider: {
+              '@type': 'EducationalOrganization',
+              name: 'Quicky',
+              url: window.location.origin,
+            },
+          });
         }
         if (data.batches && data.batches.length > 0) {
           setSelectedBatchId(data.batches[0].id);
@@ -98,7 +122,33 @@ export default function InternshipDetails() {
     setCouponError(null);
     setCouponSuccess(null);
     setCouponInput('');
+    setAppliedReferralCode(null);
+    setReferralError(null);
+    setReferralSuccess(null);
+    setReferralInput('');
     setIsCheckoutOpen(true);
+  };
+
+  const handleApplyReferral = async () => {
+    if (!course || !referralInput.trim()) return;
+    setCheckingReferral(true);
+    setReferralError(null);
+    setReferralSuccess(null);
+
+    try {
+      const res = await referralService.validateCode(referralInput.trim(), course.id);
+      if (res.valid && res.code) {
+        await referralService.applyAttribution(res.code);
+        setAppliedReferralCode(res.code);
+        setReferralSuccess(res.message);
+      } else {
+        setReferralError(res.message || 'Invalid referral code.');
+      }
+    } catch (err: any) {
+      setReferralError(err.response?.data?.message || 'Unable to validate referral code.');
+    } finally {
+      setCheckingReferral(false);
+    }
   };
 
   const handleApplyCoupon = async () => {
@@ -149,6 +199,7 @@ export default function InternshipDetails() {
         courseId: course.id,
         batchId: selectedBatchId || undefined,
         couponCode: appliedCoupon || undefined,
+        referralCode: appliedReferralCode || undefined,
       });
       setIsEnrolled(true);
       setCheckoutStep('SUCCESS');
@@ -545,6 +596,40 @@ export default function InternshipDetails() {
                 </div>
               </div>
             )}
+
+            {/* Referral Code Section */}
+            <div className="space-y-1.5 pt-1">
+              <label className="block text-slate-700 font-semibold flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                <span>Friend&apos;s Referral Code (Optional):</span>
+              </label>
+
+              {appliedReferralCode ? (
+                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 flex items-center gap-1.5 font-medium">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>{referralSuccess || `Referral code ${appliedReferralCode} applied & locked.`}</span>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Enter Referral Code (e.g. SOM123)"
+                    value={referralInput}
+                    onChange={(e) => setReferralInput(e.target.value.toUpperCase())}
+                    className="uppercase font-mono flex-1"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleApplyReferral}
+                    disabled={checkingReferral || !referralInput.trim()}
+                  >
+                    {checkingReferral ? 'Applying...' : 'Apply'}
+                  </Button>
+                </div>
+              )}
+
+              {referralError && <p className="text-[11px] text-rose-600 mt-1">{referralError}</p>}
+            </div>
 
             {/* Fee Breakdown Summary */}
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">

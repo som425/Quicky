@@ -1,17 +1,11 @@
 /**
- * AI Service — Two isolated Gemini AI experiences + Knowledge Source Indexing + Support Tickets.
+ * AI Service — Isolated Classroom Gemini AI + Knowledge Source Indexing + Support Tickets.
  *
- * 1. General Platform Assistant:
- *    - Public / student-accessible help for registration, enrollment, payments,
- *      platform navigation, basic FAQs, and support guidance.
- *    - Uses ONLY `scope = 'GENERAL'` indexed knowledge sources + platform guide.
- *    - Never queries internship-specific classroom content.
- *
- * 2. Internship-Specific Classroom Assistant:
- *    - Requires authenticated user + backend enrollment verification (or ADMIN role).
- *    - Strictly isolated by `courseId`: retrieves ONLY that internship's published
- *      syllabus, lecture notes, study materials, assignment instructions, and
- *      `scope = 'CLASSROOM', courseId = <id>` indexed knowledge chunks.
+ * Internship-Specific Classroom Assistant:
+ *  - Requires authenticated user + backend enrollment verification (or ADMIN role).
+ *  - Strictly isolated by `courseId`: retrieves ONLY that internship's published
+ *    syllabus, lecture notes, study materials, assignment instructions, and
+ *    `scope = 'CLASSROOM', courseId = <id>` indexed knowledge chunks.
  *
  * Security & Honesty:
  *  - GEMINI_API_KEY stays strictly on the backend (env.gemini.apiKey).
@@ -324,122 +318,7 @@ function selectRelevantChunks<T extends { content: string }>(
   return scored.slice(0, limit).map((s) => s.chunk);
 }
 
-// ─── 1. General Platform Assistant ───────────────────────────────────────────
-
-const PLATFORM_GUIDE_CONTEXT = `
-Quicky LMS Platform Guide:
-- Registration: Users can register with Email + OTP verification or Google OAuth at /register and /login.
-- Enrollment: Browse internships at /courses, select an internship and batch, review the fee, optionally apply a valid coupon code, and complete checkout (or confirm free enrollment for free/100%-scholarship internships).
-- Payments & Receipts: Paid enrollments use Razorpay checkout with server-side signature verification. Students can view payment history and download/print receipts at /student/payments.
-- Platform Navigation:
-  - /student: Student Dashboard (enrolled internships, upcoming live classes, pending assignments)
-  - /student/internships: Enrolled internships and classroom launch links
-  - /student/progress: Internship & overall progress breakdown
-  - /student/calendar: Live session schedule (IST)
-  - /student/certificates: Manually issued completion certificates (preview & download)
-  - /student/payments: Payment history & receipts
-  - /student/support: Submit a support ticket for human assistance
-  - /classroom/:courseId: Individual internship classroom (Lectures, Announcements, Assignments, Live Classes, Study Materials, Projects, AI Assistant)
-- Support: If a student has account, payment, enrollment, or technical issues, they can submit a Support Ticket directly.
-`;
-
-function buildGeneralFallbackReply(query: string): string {
-  const q = query.toLowerCase();
-  if (q.includes('register') || q.includes('sign up') || q.includes('login') || q.includes('otp')) {
-    return 'To register on Quicky LMS, visit the Register page (/register), enter your details, and verify your email with the OTP sent to you (or use Google Sign-In). If you still have trouble signing in, please create a Support Ticket below.';
-  }
-  if (q.includes('pay') || q.includes('razorpay') || q.includes('coupon') || q.includes('refund') || q.includes('receipt')) {
-    return 'Payments are processed securely via Razorpay on the internship details page. After verified payment, your enrollment activates automatically and receipts are available in Student Portal → Payments (/student/payments). For payment or refund issues, please raise a Support Ticket.';
-  }
-  if (q.includes('enroll') || q.includes('join') || q.includes('internship')) {
-    return 'To enroll, open Explore Programs (/courses), select an internship, choose your batch, and click Enroll. Free internships activate immediately; paid ones activate after Razorpay verification.';
-  }
-  if (q.includes('certificate')) {
-    return 'Certificates are manually uploaded and published by your internship administrator after completion. Once published, you can preview and download them at Student Portal → Certificates (/student/certificates).';
-  }
-  return 'I am currently operating in safe fallback mode (live AI service is unavailable or your query needs human assistance). You can browse Explore Programs (/courses), check Payments (/student/payments), or submit a Support Ticket below so our team can help you directly.';
-}
-
-export async function askGeneralAssistant(params: {
-  message: string;
-  history?: ChatTurn[];
-}): Promise<AssistantResponse> {
-  const { message, history = [] } = params;
-
-  // Strictly retrieve ONLY GENERAL & INDEXED sources
-  const indexedChunks = await prisma.knowledgeChunk.findMany({
-    where: {
-      scope: 'GENERAL',
-      courseId: null,
-      source: { processingStatus: 'INDEXED', isActive: true },
-    },
-    include: { source: { select: { title: true, sourceType: true } } },
-    take: 60,
-  });
-
-  const relevant = selectRelevantChunks(indexedChunks, message, 6);
-  const sourcesUsed = Array.from(
-    new Map(relevant.map((r) => [r.source.title, { title: r.source.title, type: r.source.sourceType }])).values()
-  );
-
-  const knowledgeBlock =
-    relevant.length > 0
-      ? relevant.map((c, i) => `[Source ${i + 1}: ${c.source.title}]\n${c.content}`).join('\n\n')
-      : 'No additional custom general knowledge sources indexed yet.';
-
-  const systemPrompt = `You are the Quicky General Platform Assistant.
-Your scope is STRICTLY limited to:
-- Registration & login guidance
-- Internship enrollment steps
-- Payment, coupon, receipt, and refund help
-- Platform navigation
-- Basic platform FAQs & support guidance
-
-STRICT RULES:
-1. You do NOT have access to private internship classroom syllabi, lecture notes, assignments, or student records. If asked about specific internship technical content or private classroom materials, tell the user to open their enrolled Classroom Assistant.
-2. Answer concisely and accurately using only the Platform Guide and Indexed General Knowledge below.
-3. If you are unsure or the user needs account-specific help (e.g. failed payment, missing enrollment), tell them to use the "Create Support Ticket" button.
-
---- PLATFORM GUIDE ---
-${PLATFORM_GUIDE_CONTEXT}
-
---- INDEXED GENERAL KNOWLEDGE ---
-${knowledgeBlock}`;
-
-  const result = await callGemini({
-    systemPrompt,
-    history,
-    userMessage: message,
-  });
-
-  if (!result.ok) {
-    return {
-      reply: buildGeneralFallbackReply(message),
-      model: result.model,
-      fallback: true,
-      suggestSupportTicket: true,
-      sourcesUsed,
-      scope: 'GENERAL',
-    };
-  }
-
-  const lowerReply = result.text.toLowerCase();
-  const suggestTicket =
-    lowerReply.includes('support ticket') ||
-    lowerReply.includes('not sure') ||
-    lowerReply.includes('cannot access');
-
-  return {
-    reply: result.text,
-    model: result.model,
-    fallback: false,
-    suggestSupportTicket: suggestTicket,
-    sourcesUsed,
-    scope: 'GENERAL',
-  };
-}
-
-// ─── 2. Internship-Specific Classroom Assistant ──────────────────────────────
+// ─── Internship-Specific Classroom Assistant ──────────────────────────────────
 
 export async function askClassroomAssistant(params: {
   courseId: string;
@@ -702,7 +581,7 @@ export async function createSupportTicket(params: {
   courseId?: string;
   guestName?: string;
   guestEmail?: string;
-  source: 'GENERAL_ASSISTANT' | 'CLASSROOM_ASSISTANT' | 'SUPPORT_CENTER';
+  source: 'CLASSROOM_ASSISTANT' | 'SUPPORT_CENTER';
   subject: string;
   description: string;
   aiTranscript?: string;

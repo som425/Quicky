@@ -57,16 +57,6 @@ export interface SupportTicketRecord {
 }
 
 export const aiService = {
-  getGeneralStatus: async (): Promise<{ geminiConfigured: boolean; indexedSources: number }> => {
-    const res = await api.get('/ai/general/status');
-    return res.data.data;
-  },
-
-  chatGeneral: async (message: string, history: ChatTurn[] = []): Promise<AssistantResponse> => {
-    const res = await api.post('/ai/general/chat', { message, history });
-    return res.data.data;
-  },
-
   chatClassroom: async (
     courseId: string,
     message: string,
@@ -80,7 +70,7 @@ export const aiService = {
     courseId?: string;
     guestName?: string;
     guestEmail?: string;
-    source: 'GENERAL_ASSISTANT' | 'CLASSROOM_ASSISTANT' | 'SUPPORT_CENTER';
+    source: 'CLASSROOM_ASSISTANT' | 'SUPPORT_CENTER';
     subject: string;
     description: string;
     aiTranscript?: string;

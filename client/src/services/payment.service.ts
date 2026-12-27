@@ -129,6 +129,7 @@ export const paymentService = {
     courseId: string;
     batchId?: string;
     couponCode?: string;
+    referralCode?: string;
   }) {
     const res = await api.post('/payments/enroll-free', params);
     return res.data.data;
@@ -141,6 +142,7 @@ export const paymentService = {
     courseId: string;
     batchId?: string;
     couponCode?: string;
+    referralCode?: string;
   }) {
     const res = await api.post('/payments/enroll-direct', params);
     return res.data.data;
