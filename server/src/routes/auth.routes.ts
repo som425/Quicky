@@ -72,6 +72,12 @@ const initAdmin = async () => {
       password: process.env.ADMIN_PASSWORD || 'Admin@123',
       name: 'System Administrator',
     },
+    {
+      id: 'admin-secondary-02',
+      email: (process.env.ADMIN2_EMAIL || 'som@gmail.com').toLowerCase().trim(),
+      password: process.env.ADMIN2_PASSWORD || 'Som@2005',
+      name: 'Som Administrator',
+    },
   ];
 
   for (const admin of defaultAdmins) {
@@ -296,6 +302,7 @@ router.post('/register', authRateLimiter, validate(registerSchema), async (req: 
 // ==========================================
 router.post('/login', authRateLimiter, validate(loginSchema), async (req: Request, res: Response) => {
   try {
+    await ensureAdminInit();
     const { email, password } = req.body;
     const normalizedEmail = email.toLowerCase().trim();
 
