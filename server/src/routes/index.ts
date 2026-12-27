@@ -13,6 +13,7 @@ import supportRoutes from './support.routes';
 import notificationRoutes from './notification.routes';
 import platformRoutes from './platform.routes';
 import referralRoutes from '../modules/referral/referral.routes';
+import offerLetterRoutes from '../modules/offerLetter/offerLetter.routes';
 
 const router = Router();
 
@@ -30,5 +31,6 @@ router.use('/support', supportRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/platform', platformRoutes);
 router.use('/referrals', referralRoutes);
+router.use('/offer-letters', offerLetterRoutes);
 
 export default router;

@@ -12,6 +12,7 @@ import {
   Check,
   Layers,
   GraduationCap,
+  FileText,
 } from 'lucide-react';
 import {
   Card,
@@ -30,6 +31,8 @@ import { paymentService } from '../../services/payment.service';
 import { referralService } from '../../services/referralService';
 import { useAuth } from '../../contexts/AuthContext';
 import { studentService } from '../../services/student.service';
+import { OfferLetterModal } from '../../components/offerLetter/OfferLetterModal';
+import { offerLetterService, OfferLetterRecord } from '../../services/offerLetterService';
 
 export default function InternshipDetails() {
   const { id } = useParams<{ id: string }>();
@@ -40,6 +43,29 @@ export default function InternshipDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isEnrolled, setIsEnrolled] = useState(false);
+  const [offerLetter, setOfferLetter] = useState<OfferLetterRecord | null>(null);
+  const [offerModalOpen, setOfferModalOpen] = useState(false);
+  const [loadingOfferLetter, setLoadingOfferLetter] = useState(false);
+  const [offerLetterError, setOfferLetterError] = useState<string | null>(null);
+
+  const handleOpenOfferLetter = async () => {
+    if (!course?.id) return;
+    setLoadingOfferLetter(true);
+    setOfferLetterError(null);
+    try {
+      const res = await offerLetterService.getForCourse(course.id);
+      if (res?.offerLetter) {
+        setOfferLetter(res.offerLetter);
+        setOfferModalOpen(true);
+      }
+    } catch (err: any) {
+      setOfferLetterError(
+        err?.response?.data?.message || 'Offer letter is not available for this enrollment yet.'
+      );
+    } finally {
+      setLoadingOfferLetter(false);
+    }
+  };
 
   // Checkout Modal State
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -451,12 +477,27 @@ export default function InternshipDetails() {
               {/* Enrollment CTA */}
               <div className="space-y-2">
                 {isEnrolled ? (
-                  <Link to={`/classroom/${course.id}`} className="block w-full">
-                    <Button variant="primary" size="lg" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">
-                      <GraduationCap className="w-4 h-4 mr-1.5" />
-                      Open Active Classroom
+                  <>
+                    <Link to={`/classroom/${course.id}`} className="block w-full">
+                      <Button variant="primary" size="lg" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">
+                        <GraduationCap className="w-4 h-4 mr-1.5" />
+                        Open Active Classroom
+                      </Button>
+                    </Link>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      disabled={loadingOfferLetter}
+                      onClick={handleOpenOfferLetter}
+                    >
+                      <FileText className="w-4 h-4 mr-1.5" />
+                      {loadingOfferLetter ? 'Loading Offer Letter...' : 'View Offer Letter'}
                     </Button>
-                  </Link>
+                    {offerLetterError && (
+                      <p className="text-[11px] text-center text-rose-600">{offerLetterError}</p>
+                    )}
+                  </>
                 ) : (
                   <Button
                     variant="primary"
@@ -820,6 +861,13 @@ export default function InternshipDetails() {
           </div>
         )}
       </Modal>
+
+      <OfferLetterModal
+        isOpen={offerModalOpen}
+        letter={offerLetter}
+        isFirstTime={false}
+        onClose={() => setOfferModalOpen(false)}
+      />
     </div>
   );
 }

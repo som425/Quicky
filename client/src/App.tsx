@@ -51,6 +51,7 @@ const AdminClassroomConsole = lazy(() => import('./pages/admin/AdminClassroomCon
 const AdminPaymentManagement = lazy(() => import('./pages/admin/AdminPaymentManagement'));
 const AdminReferralManagement = lazy(() => import('./pages/admin/AdminReferralManagement'));
 const AdminCertificateManagement = lazy(() => import('./pages/admin/AdminCertificateManagement'));
+const AdminOfferLetterManagement = lazy(() => import('./pages/admin/AdminOfferLetterManagement'));
 const AdminAIManagement = lazy(() => import('./pages/admin/AdminAIManagement'));
 const AdminSupportManagement = lazy(() => import('./pages/admin/AdminSupportManagement'));
 const AdminNotificationManagement = lazy(() => import('./pages/admin/AdminNotificationManagement'));
@@ -362,6 +363,10 @@ export default function App() {
             <Route
               path="certificates"
               element={<AdminCertificateManagement />}
+            />
+            <Route
+              path="offer-letters"
+              element={<AdminOfferLetterManagement />}
             />
             <Route
               path="payments"

@@ -62,6 +62,7 @@ model User {
   otps          Otp[]
   enrollments   Enrollment[]
   payments      Payment[]
+  offerLetters  OfferLetter[]
   progress      Progress[]
   submissions   Submission[]
   projectSubmissions ProjectSubmission[]
@@ -139,6 +140,7 @@ model Course {
   supportTickets      SupportTicket[]
   enrollments         Enrollment[]
   payments            Payment[]
+  offerLetters        OfferLetter[]
 
   @@map("courses")
 }
@@ -159,6 +161,7 @@ model Batch {
   enrollments Enrollment[]
   liveClasses LiveClass[]
   payments    Payment[]
+  offerLetters OfferLetter[]
 
   @@unique([courseId, code])
   @@map("batches")
@@ -540,7 +543,8 @@ model Enrollment {
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
 
-  payments  Payment[]
+  payments    Payment[]
+  offerLetter OfferLetter?
 
   @@unique([userId, courseId])
   @@map("enrollments")
@@ -1016,4 +1020,84 @@ model ReferralReward {
   @@unique([userId, milestoneId])
   @@index([userId, status])
   @@map("referral_rewards")
+}
+
+// ==========================================
+// AUTOMATIC INTERNSHIP OFFER LETTER SYSTEM
+// ==========================================
+
+model OfferLetterTemplate {
+  id                      String   @id @default("default")
+  organizationName        String   @default("Quicky")
+  organizationTagline     String?  @default("Engineering Internships & Learning Workspace")
+  logoUrl                 String?  @default("/quicky-logo.jpg")
+  contactEmail            String?
+  contactPhone            String?
+  websiteUrl              String?
+  address                 String?
+  internshipMode          String   @default("Online / Remote")
+  programOverview         String   @default("This structured internship program provides hands-on engineering training through guided modules, live mentor sessions, real-world assignments, and a capstone project within the Quicky Learning Workspace.")
+  responsibilities        String   @default("Attend scheduled live mentor sessions and review published lecture modules.\nComplete and submit all assigned tasks, coding exercises, and capstone project milestones within deadlines.\nMaintain academic integrity, professionalism, and active participation throughout the internship cohort.\nFollow mentor feedback and classroom announcements regularly.")
+  classroomMentorshipText String   @default("Upon confirmation, your dedicated internship classroom grants access to published lectures, study materials, assignments, live session links, project briefs, and progress tracking. Guidance is provided through scheduled live classes, assignment evaluations, and support tickets.")
+  termsAndConditions      String   @default("This offer letter confirms your enrollment in the stated Quicky internship cohort for training and skill-development purposes.\nCompletion certificates are issued separately by the administrator only after meeting all published program completion requirements.\nAll study materials, recorded sessions, and project briefs provided inside the classroom are for personal educational use only.\nQuicky reserves the right to revoke classroom access in the event of misconduct, plagiarism, or violation of platform policies.\nThis program is an educational training internship and does not constitute full-time employment or a guaranteed job offer.")
+  signatoryName           String?
+  signatoryTitle          String?  @default("Authorized Signatory")
+  signatorySignatureUrl   String?
+  updatedBy               String?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  @@map("offer_letter_templates")
+}
+
+model OfferLetter {
+  id                      String     @id @default(cuid())
+  offerLetterId           String     @unique
+  enrollmentId            String     @unique
+  enrollment              Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  userId                  String
+  user                    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId                String
+  course                  Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  batchId                 String?
+  batch                   Batch?     @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  paymentId               String?
+  issueDate               DateTime   @default(now())
+  firstViewedAt           DateTime?
+  popupDismissedAt        DateTime?
+
+  // Immutable snapshot preserved even if template or course changes later
+  studentName             String
+  studentEmail            String
+  programTitle            String
+  domain                  String
+  durationWeeks           Int
+  startDate               DateTime?
+  endDate                 DateTime?
+  batchName               String?
+  internshipMode          String
+  enrollmentStatus        String
+  paymentStatus           String
+  organizationName        String
+  organizationTagline     String?
+  logoUrl                 String?
+  contactEmail            String?
+  contactPhone            String?
+  websiteUrl              String?
+  address                 String?
+  programOverview         String
+  learningObjectives      String?
+  responsibilities        String
+  classroomMentorshipText String
+  termsAndConditions      String
+  signatoryName           String?
+  signatoryTitle          String?
+  signatorySignatureUrl   String?
+
+  createdAt               DateTime   @default(now())
+  updatedAt               DateTime   @updatedAt
+
+  @@index([userId])
+  @@index([courseId])
+  @@map("offer_letters")
 }

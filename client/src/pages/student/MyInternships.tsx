@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { GraduationCap, ArrowRight, Clock, BookOpen, User } from 'lucide-react';
+import { GraduationCap, ArrowRight, Clock, BookOpen, User, FileText } from 'lucide-react';
 import {
   Card,
   CardHeader,
@@ -13,10 +13,34 @@ import {
   EmptyState,
 } from '../../components/ui';
 import { studentService } from '../../services/student.service';
+import { OfferLetterModal } from '../../components/offerLetter/OfferLetterModal';
+import { offerLetterService, OfferLetterRecord } from '../../services/offerLetterService';
 
 export default function MyInternships() {
   const [enrollments, setEnrollments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedOfferLetter, setSelectedOfferLetter] = useState<OfferLetterRecord | null>(null);
+  const [offerModalOpen, setOfferModalOpen] = useState(false);
+  const [loadingOfferId, setLoadingOfferId] = useState<string | null>(null);
+  const [offerError, setOfferError] = useState<string | null>(null);
+
+  const handleViewOfferLetter = async (courseId: string) => {
+    setLoadingOfferId(courseId);
+    setOfferError(null);
+    try {
+      const res = await offerLetterService.getForCourse(courseId);
+      if (res?.offerLetter) {
+        setSelectedOfferLetter(res.offerLetter);
+        setOfferModalOpen(true);
+      }
+    } catch (err: any) {
+      setOfferError(
+        err?.response?.data?.message || 'Offer letter is not available for this enrollment yet.'
+      );
+    } finally {
+      setLoadingOfferId(null);
+    }
+  };
 
   useEffect(() => {
     studentService
@@ -49,6 +73,19 @@ export default function MyInternships() {
           </Button>
         </Link>
       </div>
+
+      {offerError && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700 flex items-center justify-between">
+          <span>{offerError}</span>
+          <button
+            type="button"
+            onClick={() => setOfferError(null)}
+            className="text-rose-600 font-semibold hover:underline ml-3"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {enrollments.length === 0 ? (
         <EmptyState
@@ -101,19 +138,37 @@ export default function MyInternships() {
                     </div>
                   )}
                 </CardContent>
-                <CardFooter className="pt-2 flex justify-between items-center">
+                <CardFooter className="pt-2 flex flex-wrap justify-between items-center gap-2">
                   <span className="text-xs font-semibold text-emerald-600">Enrolled & Verified</span>
-                  <Link to={`/classroom/${enr.courseId}`}>
-                    <Button variant="primary" size="sm">
-                      Open Classroom <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={loadingOfferId === enr.courseId}
+                      onClick={() => handleViewOfferLetter(enr.courseId)}
+                    >
+                      <FileText className="w-3.5 h-3.5 mr-1" />
+                      {loadingOfferId === enr.courseId ? 'Loading...' : 'Offer Letter'}
                     </Button>
-                  </Link>
+                    <Link to={`/classroom/${enr.courseId}`}>
+                      <Button variant="primary" size="sm">
+                        Open Classroom <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                      </Button>
+                    </Link>
+                  </div>
                 </CardFooter>
               </Card>
             );
           })}
         </div>
       )}
+
+      <OfferLetterModal
+        isOpen={offerModalOpen}
+        letter={selectedOfferLetter}
+        isFirstTime={false}
+        onClose={() => setOfferModalOpen(false)}
+      />
     </div>
   );
 }

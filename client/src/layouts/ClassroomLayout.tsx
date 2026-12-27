@@ -44,6 +44,8 @@ import {
   ProgressBreakdown,
 } from '../services/admin.service';
 import { useAuth } from '../contexts/AuthContext';
+import { OfferLetterModal } from '../components/offerLetter/OfferLetterModal';
+import { offerLetterService, OfferLetterRecord } from '../services/offerLetterService';
 
 export const ClassroomLayout = () => {
   const { courseId } = useParams<{ courseId: string }>();
@@ -82,6 +84,12 @@ export const ClassroomLayout = () => {
 
   // Read announcements tracking
   const [readAnnouncements, setReadAnnouncements] = useState<Record<string, boolean>>({});
+
+  // Offer Letter modal & state
+  const [offerLetter, setOfferLetter] = useState<OfferLetterRecord | null>(null);
+  const [offerModalOpen, setOfferModalOpen] = useState(false);
+  const [offerIsFirstTime, setOfferIsFirstTime] = useState(false);
+  const [loadingOfferLetter, setLoadingOfferLetter] = useState(false);
 
   // Assignment Submission Modal & State
   const [selectedAsgForSubmit, setSelectedAsgForSubmit] = useState<ClassroomAssignment | null>(null);
@@ -172,6 +180,63 @@ export const ClassroomLayout = () => {
   useEffect(() => {
     fetchClassroom();
   }, [courseId, user?.id]);
+
+  // Fetch Offer Letter independently (non-blocking) and auto-open once on first classroom entry
+  useEffect(() => {
+    if (!courseId || !user?.id || user.role !== 'STUDENT') return;
+    let cancelled = false;
+    offerLetterService
+      .getForCourse(courseId)
+      .then((res) => {
+        if (cancelled || !res?.offerLetter) return;
+        setOfferLetter(res.offerLetter);
+        if (res.shouldAutoOpen) {
+          setOfferIsFirstTime(true);
+          setOfferModalOpen(true);
+        }
+      })
+      .catch(() => {
+        // Silently ignore if enrollment is not eligible or fetch fails; classroom must remain unaffected
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [courseId, user?.id, user?.role]);
+
+  const handleCloseOfferLetter = () => {
+    const activeLetter = offerLetter;
+    const wasFirstTime = offerIsFirstTime;
+    setOfferModalOpen(false);
+    setOfferIsFirstTime(false);
+    if (wasFirstTime && activeLetter) {
+      setOfferLetter((prev) =>
+        prev ? { ...prev, popupDismissedAt: new Date().toISOString() } : prev
+      );
+      offerLetterService.markSeen(activeLetter.id).catch(() => {});
+    }
+  };
+
+  const handleOpenOfferLetter = async () => {
+    if (offerLetter) {
+      setOfferIsFirstTime(false);
+      setOfferModalOpen(true);
+      return;
+    }
+    if (!courseId || loadingOfferLetter) return;
+    setLoadingOfferLetter(true);
+    try {
+      const res = await offerLetterService.getForCourse(courseId);
+      if (res?.offerLetter) {
+        setOfferLetter(res.offerLetter);
+        setOfferIsFirstTime(false);
+        setOfferModalOpen(true);
+      }
+    } catch (err: any) {
+      alert(err?.response?.data?.message || 'Offer letter is not yet available for this enrollment.');
+    } finally {
+      setLoadingOfferLetter(false);
+    }
+  };
 
   const handleToggleLessonComplete = async (lessonId: string) => {
     if (!courseId) return;
@@ -438,6 +503,22 @@ export const ClassroomLayout = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          {user?.role === 'STUDENT' && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs text-slate-300 hover:text-white hover:bg-slate-800"
+              onClick={handleOpenOfferLetter}
+              disabled={loadingOfferLetter}
+              title="View your Internship Offer Letter"
+            >
+              <FileText className="w-3.5 h-3.5 mr-1 text-blue-400" />
+              <span className="hidden sm:inline">
+                {loadingOfferLetter ? 'Loading...' : 'Offer Letter'}
+              </span>
+            </Button>
+          )}
+
           <Button
             variant="ghost"
             size="sm"
@@ -2326,6 +2407,13 @@ export const ClassroomLayout = () => {
           </form>
         </div>
       </Modal>
+
+      <OfferLetterModal
+        isOpen={offerModalOpen}
+        letter={offerLetter}
+        isFirstTime={offerIsFirstTime}
+        onClose={handleCloseOfferLetter}
+      />
     </div>
   );
 };

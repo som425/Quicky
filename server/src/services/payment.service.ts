@@ -4,6 +4,7 @@ import { env } from '../config/env';
 import { PaymentStatus, EnrollmentStatus } from '@prisma/client';
 import { notifyUser } from './notification.service';
 import { referralService } from '../modules/referral/referral.service';
+import { offerLetterService } from '../modules/offerLetter/offerLetter.service';
 
 export interface RazorpayOrderResult {
   isFree: boolean;
@@ -481,6 +482,8 @@ export const paymentService = {
       amount: 0,
     }).catch(() => {});
 
+    await offerLetterService.issueForEnrollment(enrollment.id).catch(() => {});
+
     return { enrollment, payment };
   },
 
@@ -635,6 +638,8 @@ export const paymentService = {
     }).catch((err) => {
       console.error('Referral processing error on enrollDirect:', err?.message || err);
     });
+
+    await offerLetterService.issueForEnrollment(enrollment.id).catch(() => {});
 
     return { enrollment, payment };
   },
@@ -806,6 +811,8 @@ export const paymentService = {
       console.error('Referral processing error on verifyPayment:', err?.message || err);
     });
 
+    await offerLetterService.issueForEnrollment(enrollment.id).catch(() => {});
+
     return {
       alreadyVerified: false,
       payment,
@@ -902,6 +909,8 @@ export const paymentService = {
           }).catch((err) => {
             console.error('Referral processing error on webhook:', err?.message || err);
           });
+
+          await offerLetterService.issueForEnrollment(enrollment.id).catch(() => {});
         }
       }
     } else if (eventType === 'payment.failed') {
