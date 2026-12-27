@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+const rawApiBaseUrl = import.meta.env.VITE_API_URL || '/api';
+const isVercelHost =
+  typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app');
+const API_BASE_URL = isVercelHost ? '/api' : rawApiBaseUrl;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
