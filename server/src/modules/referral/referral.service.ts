@@ -70,6 +70,28 @@ const DEMO_LEADERBOARD_ENTRIES = [
   { rank: 10, name: 'Neha Soni', referrals: 8, badge: 'Rising Star', avatar: null },
 ];
 
+export const REFERRAL_DISCOUNT_PERCENT = 10;
+
+export function calculateReferralDiscount(coursePrice: number) {
+  const originalAmount = Math.max(0, Math.round(Number(coursePrice || 0) * 100) / 100);
+  if (originalAmount <= 0) {
+    return {
+      originalAmount: 0,
+      discountPercent: 0,
+      discountAmount: 0,
+      finalAmount: 0,
+    };
+  }
+  const discountAmount = Math.round(originalAmount * (REFERRAL_DISCOUNT_PERCENT / 100) * 100) / 100;
+  const finalAmount = Math.max(0, Math.round((originalAmount - discountAmount) * 100) / 100);
+  return {
+    originalAmount,
+    discountPercent: REFERRAL_DISCOUNT_PERCENT,
+    discountAmount,
+    finalAmount,
+  };
+}
+
 export class ReferralService {
   private defaultsEnsured = false;
 
@@ -84,7 +106,7 @@ export class ReferralService {
         name: 'Quicky Amazon Rewards Program',
         description: 'Refer friends to Quicky internships and unlock cumulative Amazon Gift Card milestones.',
         isActive: true,
-        requirePaidPurchase: false,
+        requirePaidPurchase: true,
         minOrderAmount: 0,
         verificationHours: 0,
       },
@@ -178,27 +200,81 @@ export class ReferralService {
     if (!user) return null;
 
     const code = await this.generateUniqueCode(user.name, user.email);
-    return prisma.referralCode.create({
-      data: {
-        userId,
-        code,
-        isActive: true,
-        activatedAt: new Date(),
-        activatedByPaymentId: paymentId || purchaseCheck.latestPaymentId || null,
-      },
-    });
+    try {
+      return await prisma.referralCode.create({
+        data: {
+          userId,
+          code,
+          isActive: true,
+          activatedAt: new Date(),
+          activatedByPaymentId: paymentId || purchaseCheck.latestPaymentId || null,
+        },
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2002') {
+        return prisma.referralCode.findUnique({ where: { userId } });
+      }
+      throw err;
+    }
   }
 
   /**
-   * Validates a referral code for a prospective referred student.
+   * Returns a student's locked unused referral attribution (if any) before first purchase.
    */
-  async validateReferralCode(rawCode: string, currentUserId?: string) {
+  async getMyUnusedAttribution(userId: string) {
     await this.ensureDefaults();
-    const code = rawCode.trim().toUpperCase();
+
+    const priorPurchase = await prisma.payment.findFirst({
+      where: { userId, status: PaymentStatus.COMPLETED },
+      select: { id: true },
+    });
+    if (priorPurchase) return null;
+
+    const attribution = await prisma.referralAttribution.findUnique({
+      where: { referredUserId: userId },
+      include: {
+        referralCode: { select: { code: true, isActive: true } },
+        referrer: { select: { name: true } },
+        transaction: { select: { id: true } },
+      },
+    });
+
+    if (!attribution || attribution.transaction || !attribution.referralCode.isActive) {
+      return null;
+    }
+
+    return {
+      code: attribution.referralCode.code,
+      referrerName: attribution.referrer.name || 'Quicky Learner',
+      lockedAt: attribution.lockedAt,
+    };
+  }
+
+  /**
+   * Validates a referral code for a prospective referred student and calculates
+   * the authoritative 10% first-purchase discount on the backend.
+   */
+  async validateReferralCode(rawCode: string, currentUserId?: string, courseId?: string) {
+    await this.ensureDefaults();
+    const code = (rawCode || '').trim().toUpperCase();
+
+    if (!code) {
+      return {
+        valid: false,
+        discountPercent: 0,
+        discountAmount: 0,
+        message: 'Please enter a referral code.',
+      };
+    }
 
     const campaign = await prisma.referralCampaign.findUnique({ where: { id: 'default' } });
     if (campaign && !campaign.isActive) {
-      return { valid: false, message: 'The referral campaign is currently paused.' };
+      return {
+        valid: false,
+        discountPercent: 0,
+        discountAmount: 0,
+        message: 'The referral campaign is currently paused.',
+      };
     }
 
     const referralCode = await prisma.referralCode.findUnique({
@@ -209,12 +285,22 @@ export class ReferralService {
     });
 
     if (!referralCode || !referralCode.isActive) {
-      return { valid: false, message: 'Invalid or inactive referral code.' };
+      return {
+        valid: false,
+        discountPercent: 0,
+        discountAmount: 0,
+        message: 'Invalid or inactive referral code.',
+      };
     }
 
     if (currentUserId) {
       if (referralCode.userId === currentUserId) {
-        return { valid: false, message: 'Self-referrals are not allowed.' };
+        return {
+          valid: false,
+          discountPercent: 0,
+          discountAmount: 0,
+          message: 'Self-referrals are not allowed.',
+        };
       }
 
       const existingAttribution = await prisma.referralAttribution.findUnique({
@@ -225,6 +311,8 @@ export class ReferralService {
       if (existingAttribution && existingAttribution.referralCodeId !== referralCode.id) {
         return {
           valid: false,
+          discountPercent: 0,
+          discountAmount: 0,
           message: `Your account is already attributed to referral code ${existingAttribution.referralCode.code} and cannot be changed.`,
         };
       }
@@ -235,6 +323,8 @@ export class ReferralService {
       if (priorTx) {
         return {
           valid: false,
+          discountPercent: 0,
+          discountAmount: 0,
           message: 'Referral codes apply only to your first eligible course purchase.',
         };
       }
@@ -245,17 +335,73 @@ export class ReferralService {
       if (priorPurchase) {
         return {
           valid: false,
-          message: 'Referral codes can only be applied on your first course purchase.',
+          discountPercent: 0,
+          discountAmount: 0,
+          message: 'Referral discounts can only be applied on your first course purchase.',
         };
       }
     }
 
     const referrerName = referralCode.user.name || 'Quicky Learner';
+
+    if (courseId) {
+      const course = await prisma.course.findUnique({
+        where: { id: courseId },
+        select: { id: true, title: true, price: true, isFree: true },
+      });
+      if (!course) {
+        return {
+          valid: false,
+          discountPercent: 0,
+          discountAmount: 0,
+          message: 'Selected course was not found.',
+        };
+      }
+
+      const rawPrice = course.isFree ? 0 : Number(course.price);
+      if (rawPrice <= 0) {
+        return {
+          valid: false,
+          discountPercent: 0,
+          discountAmount: 0,
+          message: 'Referral discounts apply only to eligible paid courses.',
+        };
+      }
+
+      if (campaign && rawPrice < campaign.minOrderAmount) {
+        return {
+          valid: false,
+          discountPercent: 0,
+          discountAmount: 0,
+          message: `This referral code requires a minimum course fee of ₹${campaign.minOrderAmount.toLocaleString('en-IN')}.`,
+        };
+      }
+
+      const discount = calculateReferralDiscount(rawPrice);
+      const formattedDiscount = discount.discountAmount.toLocaleString('en-IN', {
+        minimumFractionDigits: Number.isInteger(discount.discountAmount) ? 0 : 2,
+        maximumFractionDigits: 2,
+      });
+
+      return {
+        valid: true,
+        code: referralCode.code,
+        referrerName,
+        discountPercent: discount.discountPercent,
+        originalAmount: discount.originalAmount,
+        discountAmount: discount.discountAmount,
+        finalAmount: discount.finalAmount,
+        message: `Referral code ${referralCode.code} applied! You get ${discount.discountPercent}% OFF (-₹${formattedDiscount}).`,
+      };
+    }
+
     return {
       valid: true,
       code: referralCode.code,
       referrerName,
-      message: `Referral code ${referralCode.code} applied! Referred by ${referrerName}.`,
+      discountPercent: REFERRAL_DISCOUNT_PERCENT,
+      discountAmount: 0,
+      message: `Referral code ${referralCode.code} is valid! You get ${REFERRAL_DISCOUNT_PERCENT}% OFF your first eligible course purchase.`,
     };
   }
 
@@ -266,11 +412,12 @@ export class ReferralService {
     referredUserId: string;
     rawCode: string;
     ipAddress?: string;
+    courseId?: string;
   }) {
     await this.ensureDefaults();
     const code = params.rawCode.trim().toUpperCase();
 
-    const validation = await this.validateReferralCode(code, params.referredUserId);
+    const validation = await this.validateReferralCode(code, params.referredUserId, params.courseId);
     if (!validation.valid) {
       throw new Error(validation.message || 'Invalid referral code.');
     }
@@ -281,16 +428,34 @@ export class ReferralService {
     const existing = await prisma.referralAttribution.findUnique({
       where: { referredUserId: params.referredUserId },
     });
-    if (existing) return existing;
+    if (existing) {
+      if (existing.referralCodeId !== referralCode.id) {
+        throw new Error('Referral attribution is already locked to a different referrer.');
+      }
+      return existing;
+    }
 
-    return prisma.referralAttribution.create({
-      data: {
-        referrerUserId: referralCode.userId,
-        referredUserId: params.referredUserId,
-        referralCodeId: referralCode.id,
-        ipAddress: params.ipAddress || null,
-      },
-    });
+    try {
+      return await prisma.referralAttribution.create({
+        data: {
+          referrerUserId: referralCode.userId,
+          referredUserId: params.referredUserId,
+          referralCodeId: referralCode.id,
+          ipAddress: params.ipAddress || null,
+        },
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2002') {
+        const locked = await prisma.referralAttribution.findUnique({
+          where: { referredUserId: params.referredUserId },
+        });
+        if (locked && locked.referralCodeId === referralCode.id) {
+          return locked;
+        }
+        throw new Error('Referral attribution is already locked to a different referrer.');
+      }
+      throw err;
+    }
   }
 
   /**
@@ -487,22 +652,30 @@ export class ReferralService {
       });
     }
 
-    const tx = await prisma.referralTransaction.create({
-      data: {
-        attributionId: attribution.id,
-        referrerUserId: attribution.referrerUserId,
-        referredUserId: userId,
-        paymentId,
-        courseId,
-        amount,
-        status: shouldVerifyNow
-          ? ReferralTransactionStatus.VERIFIED
-          : ReferralTransactionStatus.PENDING,
-        eligibleAt,
-        verifiedAt: shouldVerifyNow ? new Date() : null,
-        milestoneCountAtVerify: shouldVerifyNow ? verifiedCountBefore + 1 : null,
-      },
-    });
+    let tx;
+    try {
+      tx = await prisma.referralTransaction.create({
+        data: {
+          attributionId: attribution.id,
+          referrerUserId: attribution.referrerUserId,
+          referredUserId: userId,
+          paymentId,
+          courseId,
+          amount,
+          status: shouldVerifyNow
+            ? ReferralTransactionStatus.VERIFIED
+            : ReferralTransactionStatus.PENDING,
+          eligibleAt,
+          verifiedAt: shouldVerifyNow ? new Date() : null,
+          milestoneCountAtVerify: shouldVerifyNow ? verifiedCountBefore + 1 : null,
+        },
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2002') {
+        return prisma.referralTransaction.findUnique({ where: { paymentId } });
+      }
+      throw err;
+    }
 
     if (shouldVerifyNow) {
       await this.syncUserMilestoneRewards(attribution.referrerUserId);

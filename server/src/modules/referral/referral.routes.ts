@@ -33,6 +33,7 @@ const validateRateLimiter = rateLimit({
 // Student Referral Endpoints
 router.get('/dashboard', authMiddleware, (req, res) => referralController.getDashboard(req, res));
 router.get('/my-code', authMiddleware, (req, res) => referralController.getMyCode(req, res));
+router.get('/my-attribution', authMiddleware, (req, res) => referralController.getMyAttribution(req, res));
 router.get('/leaderboard', authMiddleware, (req, res) => referralController.getLeaderboard(req, res));
 
 router.post(

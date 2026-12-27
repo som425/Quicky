@@ -93,7 +93,17 @@ export interface ReferralValidationResult {
   valid: boolean;
   code?: string;
   referrerName?: string;
+  discountPercent?: number;
+  originalAmount?: number;
+  discountAmount?: number;
+  finalAmount?: number;
   message: string;
+}
+
+export interface ReferralAttributionInfo {
+  code: string;
+  referrerName: string;
+  lockedAt: string;
 }
 
 export const referralService = {
@@ -112,8 +122,13 @@ export const referralService = {
     return res.data.data;
   },
 
-  applyAttribution: async (code: string) => {
-    const res = await api.post('/referrals/attribute', { code });
+  getMyAttribution: async (): Promise<ReferralAttributionInfo | null> => {
+    const res = await api.get('/referrals/my-attribution');
+    return res.data.data;
+  },
+
+  applyAttribution: async (code: string, courseId?: string) => {
+    const res = await api.post('/referrals/attribute', { code, courseId });
     return res.data.data;
   },
 

@@ -88,10 +88,19 @@ export default function Login({ isAdminPortal = false }: { isAdminPortal?: boole
           devOtp: resData.data.devOtp,
         });
       }
-      setErrorMsg(
-        resData?.message ||
-          (isAdminPortal ? 'Invalid administrator credentials.' : 'Invalid email or password.')
-      );
+      const status = err.response?.status;
+      const serverMessage =
+        typeof resData?.message === 'string' && resData.message.trim()
+          ? resData.message
+          : null;
+      const fallbackMessage = !err.response
+        ? 'Unable to connect to the authentication server. Please check your connection or backend URL/CORS settings.'
+        : status && status >= 500
+          ? 'The authentication server encountered an error. Please try again in a moment.'
+          : isAdminPortal
+            ? 'Invalid administrator email or password.'
+            : 'Invalid email or password.';
+      setErrorMsg(serverMessage || fallbackMessage);
     } finally {
       setIsLoading(false);
     }

@@ -56,18 +56,25 @@ const createOrderSchema = z.object({
   courseId: z.string().min(1, 'Course ID is required'),
   batchId: z.string().optional(),
   couponCode: z.string().optional(),
+  referralCode: z.string().optional(),
 });
 
 router.post('/create-order', authMiddleware, validate(createOrderSchema), async (req: Request, res: Response) => {
   try {
     const user = getUser(req);
-    const { courseId, batchId, couponCode } = req.body;
+    const { courseId, batchId, couponCode, referralCode } = req.body;
+    const ipAddress =
+      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+      req.socket.remoteAddress ||
+      undefined;
 
     const result = await paymentService.createOrder({
       userId: user.id,
       courseId,
       batchId,
       couponCode,
+      referralCode,
+      ipAddress,
     });
 
     return ApiResponse.success(res, result, 'Razorpay order prepared successfully');

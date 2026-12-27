@@ -26,11 +26,21 @@ export class ReferralController {
     }
   }
 
+  async getMyAttribution(req: Request, res: Response) {
+    try {
+      const user = getUser(req);
+      const data = await referralService.getMyUnusedAttribution(user.id);
+      return ApiResponse.success(res, data, 'Referral attribution fetched');
+    } catch (error: any) {
+      return ApiResponse.error(res, error.message || 'Failed to fetch attribution', 500);
+    }
+  }
+
   async validateCode(req: Request, res: Response) {
     try {
       const user = (req as any).user as { id?: string } | undefined;
-      const { code } = req.body;
-      const result = await referralService.validateReferralCode(code, user?.id);
+      const { code, courseId } = req.body;
+      const result = await referralService.validateReferralCode(code, user?.id, courseId);
       return ApiResponse.success(res, result, result.message);
     } catch (error: any) {
       return ApiResponse.badRequest(res, error.message || 'Failed to validate referral code');
@@ -40,7 +50,7 @@ export class ReferralController {
   async applyAttribution(req: Request, res: Response) {
     try {
       const user = getUser(req);
-      const { code } = req.body;
+      const { code, courseId } = req.body;
       const ipAddress =
         (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
         req.socket.remoteAddress ||
@@ -49,6 +59,7 @@ export class ReferralController {
         referredUserId: user.id,
         rawCode: code,
         ipAddress,
+        courseId,
       });
       return ApiResponse.success(res, attribution, 'Referral attribution saved');
     } catch (error: any) {

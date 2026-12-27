@@ -69,7 +69,10 @@ export default function ReferralPage() {
         <>
           {/* Section 2: Personal Referral Code + Explore Internships Sharing */}
           {dashboard.referralCode && (
-            <ReferralCodeCard code={dashboard.referralCode.code} />
+            <ReferralCodeCard
+              code={dashboard.referralCode.code}
+              isActive={dashboard.referralCode.isActive}
+            />
           )}
 
           {/* Section 3: Referral Statistics */}

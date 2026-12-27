@@ -40,7 +40,7 @@ export function ReferralHero({
             Refer Friends. Earn Amazon Rewards.
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Invite friends to explore Quicky engineering internships. When they use your personal referral code on their first course purchase, you climb the milestone ladder toward Amazon Gift Cards.
+            Invite friends to explore Quicky engineering internships. When they use your personal referral code on their first course purchase, they get 10% OFF and you climb the milestone ladder toward Amazon Gift Cards.
           </p>
         </div>
 

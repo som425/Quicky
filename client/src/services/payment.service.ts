@@ -11,6 +11,9 @@ export interface RazorpayOrderData {
   receiptNumber: string;
   courseTitle: string;
   couponApplied?: string;
+  referralApplied?: string;
+  referralDiscountPercent?: number;
+  discountSource?: 'COUPON' | 'REFERRAL';
 }
 
 export interface CouponVerifyResponse {
@@ -117,6 +120,7 @@ export const paymentService = {
     courseId: string;
     batchId?: string;
     couponCode?: string;
+    referralCode?: string;
   }): Promise<RazorpayOrderData> {
     const res = await api.post('/payments/create-order', params);
     return res.data.data;

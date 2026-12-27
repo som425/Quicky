@@ -52,9 +52,14 @@ export default function InternshipDetails() {
   const [checkingCoupon, setCheckingCoupon] = useState(false);
   const [referralInput, setReferralInput] = useState('');
   const [appliedReferralCode, setAppliedReferralCode] = useState<string | null>(null);
+  const [referralDiscount, setReferralDiscount] = useState<number>(0);
+  const [referralDiscountPercent, setReferralDiscountPercent] = useState<number>(0);
+  const [referralFinalAmount, setReferralFinalAmount] = useState<number | null>(null);
+  const [referralLockedNotice, setReferralLockedNotice] = useState<string | null>(null);
   const [referralError, setReferralError] = useState<string | null>(null);
   const [referralSuccess, setReferralSuccess] = useState<string | null>(null);
   const [checkingReferral, setCheckingReferral] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [processingCheckout, setProcessingCheckout] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<'REVIEW' | 'PROCESSING' | 'SUCCESS'>('REVIEW');
 
@@ -111,6 +116,12 @@ export default function InternshipDetails() {
     }
   }, [id, isAuthenticated]);
 
+  const formatCurrency = (amount: number) =>
+    amount.toLocaleString('en-IN', {
+      minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+
   const handleOpenEnrollment = () => {
     if (!isAuthenticated) {
       navigate(`/login?redirect=/courses/${id}`);
@@ -123,25 +134,62 @@ export default function InternshipDetails() {
     setCouponSuccess(null);
     setCouponInput('');
     setAppliedReferralCode(null);
+    setReferralDiscount(0);
+    setReferralDiscountPercent(0);
+    setReferralFinalAmount(null);
+    setReferralLockedNotice(null);
     setReferralError(null);
     setReferralSuccess(null);
     setReferralInput('');
+    setCheckoutError(null);
     setIsCheckoutOpen(true);
+
+    if (course && !course.isFree && Number(course.price) > 0) {
+      referralService
+        .getMyAttribution()
+        .then(async (attr) => {
+          if (!attr?.code) return;
+          setReferralInput(attr.code);
+          const check = await referralService.validateCode(attr.code, course.id);
+          if (check.valid && check.code) {
+            setAppliedReferralCode(check.code);
+            setReferralDiscount(check.discountAmount ?? 0);
+            setReferralDiscountPercent(check.discountPercent ?? 10);
+            setReferralFinalAmount(typeof check.finalAmount === 'number' ? check.finalAmount : null);
+            setReferralSuccess(check.message);
+            setReferralLockedNotice(`Account attributed to ${check.code}.`);
+          }
+        })
+        .catch(() => {});
+    }
   };
 
   const handleApplyReferral = async () => {
     if (!course || !referralInput.trim()) return;
+    if (appliedCoupon) {
+      setReferralError(
+        'Referral discounts cannot be combined with promotional coupons. Remove the coupon first.'
+      );
+      return;
+    }
     setCheckingReferral(true);
     setReferralError(null);
     setReferralSuccess(null);
+    setCheckoutError(null);
 
     try {
-      const res = await referralService.validateCode(referralInput.trim(), course.id);
+      const res = await referralService.validateCode(referralInput.trim().toUpperCase(), course.id);
       if (res.valid && res.code) {
-        await referralService.applyAttribution(res.code);
         setAppliedReferralCode(res.code);
+        setReferralDiscount(res.discountAmount ?? 0);
+        setReferralDiscountPercent(res.discountPercent ?? 10);
+        setReferralFinalAmount(typeof res.finalAmount === 'number' ? res.finalAmount : null);
         setReferralSuccess(res.message);
       } else {
+        setAppliedReferralCode(null);
+        setReferralDiscount(0);
+        setReferralDiscountPercent(0);
+        setReferralFinalAmount(null);
         setReferralError(res.message || 'Invalid referral code.');
       }
     } catch (err: any) {
@@ -151,11 +199,29 @@ export default function InternshipDetails() {
     }
   };
 
+  const handleRemoveReferral = () => {
+    setAppliedReferralCode(null);
+    setReferralDiscount(0);
+    setReferralDiscountPercent(0);
+    setReferralFinalAmount(null);
+    setReferralSuccess(null);
+    setReferralError(null);
+    setReferralLockedNotice(null);
+    setReferralInput('');
+  };
+
   const handleApplyCoupon = async () => {
     if (!course || !couponInput.trim()) return;
+    if (appliedReferralCode) {
+      setCouponError(
+        'Promotional coupons cannot be combined with referral discounts. Remove the referral code first.'
+      );
+      return;
+    }
     setCheckingCoupon(true);
     setCouponError(null);
     setCouponSuccess(null);
+    setCheckoutError(null);
 
     try {
       const originalAmount = course.isFree ? 0 : Number(course.price);
@@ -185,6 +251,12 @@ export default function InternshipDetails() {
   const calculateFinalAmount = () => {
     if (!course) return 0;
     const original = course.isFree ? 0 : Number(course.price);
+    if (appliedReferralCode && referralFinalAmount !== null) {
+      return Math.max(0, referralFinalAmount);
+    }
+    if (appliedReferralCode) {
+      return Math.max(0, original - referralDiscount);
+    }
     return Math.max(0, original - couponDiscount);
   };
 
@@ -192,19 +264,21 @@ export default function InternshipDetails() {
     if (!course) return;
     setProcessingCheckout(true);
     setCouponError(null);
+    setReferralError(null);
+    setCheckoutError(null);
     setCheckoutStep('PROCESSING');
 
     try {
       await paymentService.enrollDirect({
         courseId: course.id,
         batchId: selectedBatchId || undefined,
-        couponCode: appliedCoupon || undefined,
+        couponCode: !appliedReferralCode && appliedCoupon ? appliedCoupon : undefined,
         referralCode: appliedReferralCode || undefined,
       });
       setIsEnrolled(true);
       setCheckoutStep('SUCCESS');
     } catch (err: any) {
-      alert(err.response?.data?.message || err.message || 'Enrollment failed. Please try again.');
+      setCheckoutError(err.response?.data?.message || err.message || 'Enrollment failed. Please try again.');
       setCheckoutStep('REVIEW');
     } finally {
       setProcessingCheckout(false);
@@ -555,19 +629,25 @@ export default function InternshipDetails() {
                       placeholder="e.g. TECHX100, EARLYBIRD50, WELCOME500"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value)}
+                      disabled={Boolean(appliedReferralCode)}
                       className="uppercase font-mono flex-1"
                     />
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={handleApplyCoupon}
-                      disabled={checkingCoupon || !couponInput.trim()}
+                      disabled={checkingCoupon || !couponInput.trim() || Boolean(appliedReferralCode)}
                     >
                       {checkingCoupon ? 'Checking...' : 'Apply'}
                     </Button>
                   </div>
                 )}
 
+                {appliedReferralCode && !appliedCoupon && (
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Remove the referral code above to apply a promotional coupon instead (discounts do not stack).
+                  </p>
+                )}
                 {couponError && <p className="text-[11px] text-rose-600 mt-1">{couponError}</p>}
                 {couponSuccess && !appliedCoupon && <p className="text-[11px] text-emerald-600 mt-1">{couponSuccess}</p>}
 
@@ -576,20 +656,22 @@ export default function InternshipDetails() {
                   <span>Available promos:</span>
                   <button
                     type="button"
+                    disabled={Boolean(appliedReferralCode)}
                     onClick={() => {
                       setCouponInput('TECHX100');
                     }}
-                    className="font-mono text-blue-600 hover:underline cursor-pointer"
+                    className="font-mono text-blue-600 hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     TECHX100 (100% Free)
                   </button>
                   <span>•</span>
                   <button
                     type="button"
+                    disabled={Boolean(appliedReferralCode)}
                     onClick={() => {
                       setCouponInput('WELCOME500');
                     }}
-                    className="font-mono text-blue-600 hover:underline cursor-pointer"
+                    className="font-mono text-blue-600 hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     WELCOME500 (₹500 off)
                   </button>
@@ -598,58 +680,104 @@ export default function InternshipDetails() {
             )}
 
             {/* Referral Code Section */}
-            <div className="space-y-1.5 pt-1">
-              <label className="block text-slate-700 font-semibold flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Friend&apos;s Referral Code (Optional):</span>
-              </label>
+            {!course.isFree && (
+              <div className="space-y-1.5 pt-1">
+                <label className="block text-slate-700 font-semibold flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Referral Code (10% OFF First Course Purchase):</span>
+                </label>
 
-              {appliedReferralCode ? (
-                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 flex items-center gap-1.5 font-medium">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>{referralSuccess || `Referral code ${appliedReferralCode} applied & locked.`}</span>
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Enter Referral Code (e.g. SOM123)"
-                    value={referralInput}
-                    onChange={(e) => setReferralInput(e.target.value.toUpperCase())}
-                    className="uppercase font-mono flex-1"
-                  />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleApplyReferral}
-                    disabled={checkingReferral || !referralInput.trim()}
-                  >
-                    {checkingReferral ? 'Applying...' : 'Apply'}
-                  </Button>
-                </div>
-              )}
+                {appliedReferralCode ? (
+                  <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 flex items-center justify-between gap-2 font-medium">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span className="truncate">
+                        {referralSuccess ||
+                          `Referral code ${appliedReferralCode} applied! (${referralDiscountPercent || 10}% OFF)`}
+                      </span>
+                    </div>
+                    {!referralLockedNotice && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveReferral}
+                        className="text-xs text-rose-600 hover:underline font-semibold cursor-pointer shrink-0"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Enter Referral Code (e.g. SOM137)"
+                      value={referralInput}
+                      onChange={(e) => {
+                        setReferralInput(e.target.value.toUpperCase());
+                        if (referralError) setReferralError(null);
+                      }}
+                      disabled={Boolean(appliedCoupon)}
+                      className="uppercase font-mono flex-1"
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleApplyReferral}
+                      disabled={checkingReferral || !referralInput.trim() || Boolean(appliedCoupon)}
+                    >
+                      {checkingReferral ? 'Checking...' : 'Apply'}
+                    </Button>
+                  </div>
+                )}
 
-              {referralError && <p className="text-[11px] text-rose-600 mt-1">{referralError}</p>}
-            </div>
+                {appliedCoupon && !appliedReferralCode && (
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Remove the promotional coupon above to apply a referral code for 10% OFF.
+                  </p>
+                )}
+                {referralLockedNotice && appliedReferralCode && (
+                  <p className="text-[11px] text-slate-500 mt-1">{referralLockedNotice}</p>
+                )}
+                {referralError && <p className="text-[11px] text-rose-600 mt-1">{referralError}</p>}
+              </div>
+            )}
 
             {/* Fee Breakdown Summary */}
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
               <div className="flex justify-between text-slate-600">
-                <span>Tuition Base Fee</span>
-                <span>{course.isFree ? 'Free' : `₹${course.price.toLocaleString('en-IN')}`}</span>
+                <span>Course Price</span>
+                <span>{course.isFree ? 'Free' : `₹${formatCurrency(Number(course.price))}`}</span>
               </div>
-              {couponDiscount > 0 && (
+              {appliedReferralCode && (
+                <>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Referral Code</span>
+                    <span className="font-mono font-semibold text-slate-800">{appliedReferralCode}</span>
+                  </div>
+                  <div className="flex justify-between text-emerald-600 font-medium">
+                    <span>Referral Discount ({referralDiscountPercent || 10}%)</span>
+                    <span>-₹{formatCurrency(referralDiscount)}</span>
+                  </div>
+                </>
+              )}
+              {!appliedReferralCode && couponDiscount > 0 && (
                 <div className="flex justify-between text-emerald-600 font-medium">
-                  <span>Scholarship Discount</span>
-                  <span>-₹{couponDiscount.toLocaleString('en-IN')}</span>
+                  <span>Coupon Discount ({appliedCoupon})</span>
+                  <span>-₹{formatCurrency(couponDiscount)}</span>
                 </div>
               )}
               <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline font-bold text-slate-900 text-sm">
-                <span>Net Total Payable</span>
+                <span>Final Payable Amount</span>
                 <span className="text-base text-blue-600">
-                  {finalPayable <= 0 ? '₹0 (Free)' : `₹${finalPayable.toLocaleString('en-IN')}`}
+                  {finalPayable <= 0 ? '₹0 (Free)' : `₹${formatCurrency(finalPayable)}`}
                 </span>
               </div>
             </div>
+
+            {checkoutError && (
+              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
+                {checkoutError}
+              </div>
+            )}
 
             {/* Trust and Guarantee Badge */}
             <div className="flex items-center gap-2 p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-[11px]">

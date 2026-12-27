@@ -16,6 +16,9 @@ export interface RazorpayOrderResult {
   receiptNumber: string;
   courseTitle: string;
   couponApplied?: string;
+  referralApplied?: string;
+  referralDiscountPercent?: number;
+  discountSource?: 'COUPON' | 'REFERRAL';
 }
 
 export interface CouponVerificationResult {
@@ -186,8 +189,19 @@ export const paymentService = {
     courseId: string;
     batchId?: string;
     couponCode?: string;
+    referralCode?: string;
+    ipAddress?: string;
   }): Promise<RazorpayOrderResult> {
-    const { userId, courseId, batchId, couponCode } = params;
+    const { userId, courseId, batchId, couponCode, referralCode, ipAddress } = params;
+
+    const cleanCoupon = couponCode?.trim() || undefined;
+    const cleanReferral = referralCode?.trim() || undefined;
+
+    if (cleanCoupon && cleanReferral) {
+      throw new Error(
+        'Referral discounts cannot be combined with promotional coupons. Please apply only one code per order.'
+      );
+    }
 
     // Check course existence
     const course = await prisma.course.findUnique({
@@ -219,14 +233,38 @@ export const paymentService = {
     let finalAmount = originalAmount;
     let discountAmount = 0;
     let appliedCoupon: string | undefined = undefined;
+    let appliedReferral: string | undefined = undefined;
+    let referralDiscountPercent: number | undefined = undefined;
+    let discountSource: 'COUPON' | 'REFERRAL' | undefined = undefined;
 
-    if (couponCode && originalAmount > 0) {
-      const couponRes = await this.verifyCoupon(couponCode, courseId, originalAmount);
-      if (couponRes.isValid) {
-        discountAmount = couponRes.discountAmount;
-        finalAmount = couponRes.finalAmount;
-        appliedCoupon = couponRes.code;
+    if (cleanReferral) {
+      const refCheck = await referralService.validateReferralCode(cleanReferral, userId, courseId);
+      if (!refCheck.valid || !refCheck.code) {
+        throw new Error(refCheck.message || 'Invalid referral code.');
       }
+      await referralService.lockAttribution({
+        referredUserId: userId,
+        rawCode: refCheck.code,
+        ipAddress,
+        courseId,
+      });
+      discountAmount = refCheck.discountAmount;
+      finalAmount =
+        typeof refCheck.finalAmount === 'number'
+          ? refCheck.finalAmount
+          : Math.max(0, Math.round((originalAmount - discountAmount) * 100) / 100);
+      appliedReferral = refCheck.code;
+      referralDiscountPercent = refCheck.discountPercent;
+      discountSource = 'REFERRAL';
+    } else if (cleanCoupon && originalAmount > 0) {
+      const couponRes = await this.verifyCoupon(cleanCoupon, courseId, originalAmount);
+      if (!couponRes.isValid) {
+        throw new Error(couponRes.message || 'Invalid coupon code.');
+      }
+      discountAmount = couponRes.discountAmount;
+      finalAmount = couponRes.finalAmount;
+      appliedCoupon = couponRes.code;
+      discountSource = 'COUPON';
     }
 
     const receiptNumber = `TX-REC-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
@@ -243,10 +281,11 @@ export const paymentService = {
         receiptNumber,
         courseTitle: course.title,
         couponApplied: appliedCoupon,
+        discountSource,
       };
     }
 
-    // Case 2: Paid Enrollment via Razorpay Order
+    // Case 2: Paid Enrollment via Razorpay Order (always sends server-calculated discounted amount)
     let razorpayOrderId = '';
     const amountInPaise = Math.round(finalAmount * 100);
 
@@ -268,6 +307,9 @@ export const paymentService = {
             courseId,
             batchId: batchId || '',
             couponCode: appliedCoupon || '',
+            referralCode: appliedReferral || '',
+            discountSource: discountSource || '',
+            referralDiscountAmount: appliedReferral ? String(discountAmount) : '',
             receiptNumber,
           },
         }),
@@ -304,6 +346,10 @@ export const paymentService = {
         metadata: JSON.stringify({
           initiatedAt: new Date().toISOString(),
           isSimulated: !this.isRazorpayConfigured(),
+          discountSource: discountSource || null,
+          referralCode: appliedReferral || null,
+          referralDiscountPercent: referralDiscountPercent || null,
+          referralDiscountAmount: appliedReferral ? discountAmount : 0,
         }),
       },
     });
@@ -319,6 +365,9 @@ export const paymentService = {
       receiptNumber,
       courseTitle: course.title,
       couponApplied: appliedCoupon,
+      referralApplied: appliedReferral,
+      referralDiscountPercent,
+      discountSource,
     };
   },
 
@@ -333,7 +382,11 @@ export const paymentService = {
     referralCode?: string;
     ipAddress?: string;
   }) {
-    const { userId, courseId, batchId, couponCode, referralCode, ipAddress } = params;
+    const { userId, courseId, batchId, couponCode, referralCode } = params;
+
+    if (referralCode?.trim()) {
+      throw new Error('Referral discounts cannot be applied to free or 100% coupon enrollments.');
+    }
 
     const course = await prisma.course.findUnique({
       where: { id: courseId },
@@ -426,8 +479,6 @@ export const paymentService = {
       paymentId: payment.id,
       courseId,
       amount: 0,
-      referralCode,
-      ipAddress,
     }).catch(() => {});
 
     return { enrollment, payment };
@@ -446,6 +497,15 @@ export const paymentService = {
   }) {
     const { userId, courseId, batchId, couponCode, referralCode, ipAddress } = params;
 
+    const cleanCoupon = couponCode?.trim() || undefined;
+    const cleanReferral = referralCode?.trim() || undefined;
+
+    if (cleanCoupon && cleanReferral) {
+      throw new Error(
+        'Referral discounts cannot be combined with promotional coupons. Please apply only one code per order.'
+      );
+    }
+
     const course = await prisma.course.findUnique({
       where: { id: courseId },
     });
@@ -454,18 +514,54 @@ export const paymentService = {
       throw new Error('Internship program not found.');
     }
 
+    const existingEnrollment = await prisma.enrollment.findUnique({
+      where: {
+        userId_courseId: {
+          userId,
+          courseId,
+        },
+      },
+    });
+    if (existingEnrollment && existingEnrollment.status === EnrollmentStatus.ACTIVE) {
+      throw new Error('You are already actively enrolled in this internship track.');
+    }
+
     const originalAmount = course.isFree ? 0 : Number(course.price);
     let finalAmount = originalAmount;
     let discountAmount = 0;
     let appliedCoupon: string | null = null;
+    let appliedReferral: string | null = null;
+    let referralDiscountPercent: number | null = null;
+    let discountSource: 'COUPON' | 'REFERRAL' | null = null;
 
-    if (originalAmount > 0 && couponCode) {
-      const verify = await this.verifyCoupon(couponCode, courseId, originalAmount);
-      if (verify.isValid) {
-        finalAmount = verify.finalAmount;
-        discountAmount = verify.discountAmount;
-        appliedCoupon = verify.code || couponCode;
+    if (cleanReferral) {
+      const refCheck = await referralService.validateReferralCode(cleanReferral, userId, courseId);
+      if (!refCheck.valid || !refCheck.code) {
+        throw new Error(refCheck.message || 'Invalid referral code.');
       }
+      await referralService.lockAttribution({
+        referredUserId: userId,
+        rawCode: refCheck.code,
+        ipAddress,
+        courseId,
+      });
+      discountAmount = refCheck.discountAmount;
+      finalAmount =
+        typeof refCheck.finalAmount === 'number'
+          ? refCheck.finalAmount
+          : Math.max(0, Math.round((originalAmount - discountAmount) * 100) / 100);
+      appliedReferral = refCheck.code;
+      referralDiscountPercent = refCheck.discountPercent;
+      discountSource = 'REFERRAL';
+    } else if (originalAmount > 0 && cleanCoupon) {
+      const verify = await this.verifyCoupon(cleanCoupon, courseId, originalAmount);
+      if (!verify.isValid) {
+        throw new Error(verify.message || 'Invalid coupon code.');
+      }
+      finalAmount = verify.finalAmount;
+      discountAmount = verify.discountAmount;
+      appliedCoupon = verify.code || cleanCoupon;
+      discountSource = 'COUPON';
     }
 
     const receiptNumber = `TX-REC-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
@@ -505,6 +601,10 @@ export const paymentService = {
         metadata: JSON.stringify({
           type: 'DIRECT_ENROLLMENT',
           timestamp: new Date().toISOString(),
+          discountSource,
+          referralCode: appliedReferral,
+          referralDiscountPercent,
+          referralDiscountAmount: appliedReferral ? discountAmount : 0,
         }),
       },
     });
@@ -530,9 +630,11 @@ export const paymentService = {
       paymentId: payment.id,
       courseId,
       amount: finalAmount,
-      referralCode,
+      referralCode: appliedReferral || undefined,
       ipAddress,
-    }).catch(() => {});
+    }).catch((err) => {
+      console.error('Referral processing error on enrollDirect:', err?.message || err);
+    });
 
     return { enrollment, payment };
   },
@@ -557,6 +659,10 @@ export const paymentService = {
         razorpayOrderId,
       },
     });
+
+    if (existingPayment && (existingPayment.userId !== userId || existingPayment.courseId !== courseId)) {
+      throw new Error('Payment order does not belong to this student or course.');
+    }
 
     // Idempotency: If this payment was already completed, return existing enrollment immediately
     if (existingPayment && existingPayment.status === PaymentStatus.COMPLETED) {
@@ -678,12 +784,27 @@ export const paymentService = {
       dedupeKey: `enrollment:${enrollment.id}:active`,
     });
 
+    let referralCodeFromMeta: string | undefined;
+    if (payment.metadata) {
+      try {
+        const meta = JSON.parse(payment.metadata);
+        if (typeof meta?.referralCode === 'string' && meta.referralCode.trim()) {
+          referralCodeFromMeta = meta.referralCode.trim();
+        }
+      } catch {
+        // ignore invalid metadata JSON
+      }
+    }
+
     await referralService.handleVerifiedPurchase({
       userId,
       paymentId: payment.id,
       courseId,
       amount: Number(payment.amount || 0),
-    }).catch(() => {});
+      referralCode: referralCodeFromMeta,
+    }).catch((err) => {
+      console.error('Referral processing error on verifyPayment:', err?.message || err);
+    });
 
     return {
       alreadyVerified: false,
@@ -751,13 +872,35 @@ export const paymentService = {
             },
           });
 
-          await prisma.payment.update({
+          const updatedPayment = await prisma.payment.update({
             where: { id: payment.id },
             data: {
               status: PaymentStatus.COMPLETED,
               razorpayPaymentId: paymentId || payment.razorpayPaymentId,
               enrollmentId: enrollment.id,
             },
+          });
+
+          let referralCodeFromMeta: string | undefined;
+          if (payment.metadata) {
+            try {
+              const meta = JSON.parse(payment.metadata);
+              if (typeof meta?.referralCode === 'string' && meta.referralCode.trim()) {
+                referralCodeFromMeta = meta.referralCode.trim();
+              }
+            } catch {
+              // ignore invalid metadata JSON
+            }
+          }
+
+          await referralService.handleVerifiedPurchase({
+            userId: updatedPayment.userId,
+            paymentId: updatedPayment.id,
+            courseId: updatedPayment.courseId,
+            amount: Number(updatedPayment.amount || 0),
+            referralCode: referralCodeFromMeta,
+          }).catch((err) => {
+            console.error('Referral processing error on webhook:', err?.message || err);
           });
         }
       }
@@ -777,12 +920,21 @@ export const paymentService = {
       const refundEntity = payload.payload?.refund?.entity;
       const paymentId = refundEntity?.payment_id;
       if (paymentId) {
+        const matchedPayments = await prisma.payment.findMany({
+          where: { razorpayPaymentId: paymentId },
+          select: { id: true },
+        });
         await prisma.payment.updateMany({
           where: { razorpayPaymentId: paymentId },
           data: {
             status: PaymentStatus.REFUNDED,
           },
         });
+        for (const mp of matchedPayments) {
+          await referralService
+            .handlePaymentRefundReversal(mp.id, 'Refund processed via Razorpay webhook')
+            .catch(() => {});
+        }
       }
     }
 

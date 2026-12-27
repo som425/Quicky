@@ -7,6 +7,7 @@ export const validateCodeSchema = z.object({
 
 export const applyAttributionSchema = z.object({
   code: z.string().trim().min(3, 'Referral code is required').max(32),
+  courseId: z.string().optional(),
 });
 
 export const leaderboardQuerySchema = z.object({

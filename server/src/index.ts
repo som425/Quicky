@@ -15,6 +15,8 @@ app.set('trust proxy', 1);
 const allowedOrigins = Array.from(
   new Set([
     ...env.clientUrl.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
+    'https://quicky-com.vercel.app',
+    'https://frontend-quicky.vercel.app',
     'https://quicky-gilt.vercel.app',
     ...(env.nodeEnv === 'development' ? ['http://localhost:5173'] : []),
   ])
