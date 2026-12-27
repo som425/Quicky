@@ -43,11 +43,12 @@ export function useReferral() {
     fetchAll(false);
   }, [fetchAll]);
 
-  // Light periodic refresh for live progress updates without excessive requests
+  // Light visibility-aware refresh so hidden tabs never spam backend APIs
   useEffect(() => {
     const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       fetchAll(true);
-    }, 30000);
+    }, 60000);
     return () => clearInterval(interval);
   }, [fetchAll]);
 

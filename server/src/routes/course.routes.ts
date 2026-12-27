@@ -4,10 +4,30 @@ import { ApiResponse } from '../utils/apiResponse';
 
 const router = Router();
 
+// Short-lived public response cache (20s) to avoid repeated cross-region DB hits
+const listCache = new Map<string, { data: any; expiresAt: number }>();
+const detailCache = new Map<string, { data: any; expiresAt: number }>();
+const CACHE_TTL_MS = 20_000;
+
+export function invalidatePublicCourseCache() {
+  listCache.clear();
+  detailCache.clear();
+}
+
 // GET /api/courses
 // Query parameters: category, search, featured
 router.get('/', async (req: Request, res: Response) => {
   try {
+    const cacheKey = JSON.stringify({
+      category: req.query.category || '',
+      search: req.query.search || '',
+      featured: req.query.featured || '',
+    });
+    const hit = listCache.get(cacheKey);
+    if (hit && hit.expiresAt > Date.now()) {
+      return ApiResponse.success(res, hit.data);
+    }
+
     if (!(await ensureDbReady())) {
       return ApiResponse.success(res, []);
     }
@@ -36,6 +56,7 @@ router.get('/', async (req: Request, res: Response) => {
       take: 50,
     });
 
+    listCache.set(cacheKey, { data: courses, expiresAt: Date.now() + CACHE_TTL_MS });
     return ApiResponse.success(res, courses);
   } catch {
     return ApiResponse.success(res, []);
@@ -45,10 +66,15 @@ router.get('/', async (req: Request, res: Response) => {
 // GET /api/courses/:id
 router.get('/:id', async (req: Request, res: Response) => {
   try {
+    const id = req.params.id as string;
+    const hit = detailCache.get(id);
+    if (hit && hit.expiresAt > Date.now()) {
+      return ApiResponse.success(res, hit.data);
+    }
+
     if (!(await ensureDbReady())) {
       return ApiResponse.notFound(res, 'Internship not found');
     }
-    const id = req.params.id as string;
 
     const course = await prisma.course.findUnique({
       where: { id },
@@ -73,6 +99,7 @@ router.get('/:id', async (req: Request, res: Response) => {
       return ApiResponse.notFound(res, 'Internship not found');
     }
 
+    detailCache.set(id, { data: course, expiresAt: Date.now() + CACHE_TTL_MS });
     return ApiResponse.success(res, course);
   } catch {
     return ApiResponse.notFound(res, 'Internship not found');

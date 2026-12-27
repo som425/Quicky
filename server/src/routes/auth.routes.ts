@@ -10,7 +10,7 @@ import { generateOtp, hashOtp, verifyOtpHash, getOtpExpiry } from '../utils/otp'
 import { notifyUser } from '../services/notification.service';
 import { sendOtpEmail, isSmtpConfigured } from '../utils/email';
 import { validate } from '../middleware/validate';
-import { authenticate } from '../middleware/auth';
+import { authenticate, primeAuthCache } from '../middleware/auth';
 import { env } from '../config/env';
 import { isGoogleOAuthConfigured } from '../config/passport';
 
@@ -345,6 +345,7 @@ router.post('/login', authRateLimiter, validate(loginSchema), async (req: Reques
         });
       }
 
+      primeAuthCache(user);
       const token = generateToken({
         userId: user.id,
         email: user.email,
@@ -432,6 +433,7 @@ router.post('/admin-login', authRateLimiter, validate(loginSchema), async (req: 
           return ApiResponse.forbidden(res, 'Access denied. Administrator privileges are required.');
         }
 
+        primeAuthCache(user);
         const token = generateToken({
           userId: user.id,
           email: user.email,
@@ -845,6 +847,7 @@ router.get('/google/callback', (req: Request, res: Response, next) => {
           return res.redirect(`${env.clientUrl}/login?error=${code}`);
         }
 
+        primeAuthCache(user);
         const token = generateToken({
           userId: user.id,
           email: user.email,

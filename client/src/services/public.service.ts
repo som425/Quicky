@@ -1,4 +1,4 @@
-import api from '../lib/api';
+import api, { cachedGet } from '../lib/api';
 
 export interface Lesson {
   id: string;
@@ -52,12 +52,12 @@ export interface Course {
 
 export const courseService = {
   async getCourses(params?: { category?: string; search?: string; featured?: boolean }): Promise<Course[]> {
-    const response = await api.get('/courses', { params });
+    const response = await cachedGet('/courses', { params }, 60_000);
     return response.data.data;
   },
 
   async getCourseById(id: string): Promise<Course> {
-    const response = await api.get(`/courses/${id}`);
+    const response = await cachedGet(`/courses/${id}`, undefined, 60_000);
     return response.data.data;
   },
 };

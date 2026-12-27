@@ -9,16 +9,20 @@ const prisma =
     log: ['error', 'warn'],
   });
 
-if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.prisma = prisma;
-} else {
-  globalForPrisma.prisma = prisma;
-}
+globalForPrisma.prisma = prisma;
 
-// Fast TCP circuit-breaker cache so offline DB doesn't stall every request for 4-8 seconds
+// Cached TCP reachability check with in-flight deduplication so concurrent requests
+// never open redundant sockets or stall every route every few seconds.
 let cachedDbReady: boolean | null = null;
 let lastCheckedAt = 0;
-const DB_CHECK_TTL_MS = 10_000;
+let inFlightProbe: Promise<boolean> | null = null;
+const DB_HEALTHY_TTL_MS = 60_000;
+const DB_UNHEALTHY_TTL_MS = 5_000;
+
+export function markDbHealthy() {
+  cachedDbReady = true;
+  lastCheckedAt = Date.now();
+}
 
 function parseDbHostPort(): { host: string; port: number } {
   try {
@@ -33,22 +37,22 @@ function parseDbHostPort(): { host: string; port: number } {
   }
 }
 
-/**
- * Checks whether PostgreSQL is reachable via a 350ms TCP probe (cached for 10s).
- * Prevents Prisma from hanging 4+ seconds per query when DB is down,
- * while automatically recovering as soon as PostgreSQL comes online.
- */
 export async function ensureDbReady(force = false): Promise<boolean> {
   const now = Date.now();
-  if (!force && cachedDbReady !== null && now - lastCheckedAt < DB_CHECK_TTL_MS) {
+  const ttl = cachedDbReady === false ? DB_UNHEALTHY_TTL_MS : DB_HEALTHY_TTL_MS;
+  if (!force && cachedDbReady !== null && now - lastCheckedAt < ttl) {
     return cachedDbReady;
+  }
+
+  if (inFlightProbe) {
+    return inFlightProbe;
   }
 
   const { host, port } = parseDbHostPort();
   const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1';
-  const probeTimeoutMs = isLocal ? 350 : 4000;
+  const probeTimeoutMs = isLocal ? 350 : 3000;
 
-  const reachable = await new Promise<boolean>((resolve) => {
+  inFlightProbe = new Promise<boolean>((resolve) => {
     const socket = net.createConnection({ host, port });
     const timer = setTimeout(() => {
       socket.destroy();
@@ -66,11 +70,14 @@ export async function ensureDbReady(force = false): Promise<boolean> {
       socket.destroy();
       resolve(false);
     });
+  }).then((reachable) => {
+    cachedDbReady = reachable;
+    lastCheckedAt = Date.now();
+    inFlightProbe = null;
+    return reachable;
   });
 
-  cachedDbReady = reachable;
-  lastCheckedAt = now;
-  return reachable;
+  return inFlightProbe;
 }
 
 export default prisma;

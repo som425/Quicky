@@ -2,12 +2,19 @@ import { Response, NextFunction } from 'express';
 import { User } from '@prisma/client';
 import { AuthRequest } from '../types';
 import { verifyToken } from '../utils/jwt';
-import prisma, { ensureDbReady } from '../config/database';
+import prisma, { ensureDbReady, markDbHealthy } from '../config/database';
 import { ApiResponse } from '../utils/apiResponse';
 
-// Short-lived in-memory user cache (60s) to avoid hitting DB on every single API request
+// Short-lived in-memory user cache (120s) + in-flight deduplication to avoid
+// redundant DB round-trips during parallel dashboard API fetches.
 const userCache = new Map<string, { user: User; expiresAt: number }>();
-const USER_CACHE_TTL_MS = 60_000;
+const inFlightUserLookups = new Map<string, Promise<User | null>>();
+const USER_CACHE_TTL_MS = 120_000;
+
+export function primeAuthCache(user: User) {
+  if (!user?.id) return;
+  userCache.set(user.id, { user, expiresAt: Date.now() + USER_CACHE_TTL_MS });
+}
 
 export function invalidateAuthCache(userId: string) {
   userCache.delete(userId);
@@ -37,9 +44,18 @@ export const authenticate = async (
 
     if (await ensureDbReady()) {
       try {
-        const user = await prisma.user.findUnique({
-          where: { id: decoded.userId },
-        });
+        let lookup = inFlightUserLookups.get(decoded.userId);
+        if (!lookup) {
+          lookup = prisma.user
+            .findUnique({ where: { id: decoded.userId } })
+            .finally(() => {
+              inFlightUserLookups.delete(decoded.userId);
+            });
+          inFlightUserLookups.set(decoded.userId, lookup);
+        }
+
+        const user = await lookup;
+        markDbHealthy();
 
         if (!user) {
           userCache.delete(decoded.userId);
@@ -47,7 +63,7 @@ export const authenticate = async (
           return;
         }
 
-        userCache.set(decoded.userId, { user, expiresAt: Date.now() + USER_CACHE_TTL_MS });
+        primeAuthCache(user);
         req.user = user;
         return next();
       } catch {

@@ -30,12 +30,18 @@ export default function AdminOverview() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadOverview = () => {
+    setLoading(true);
+    setError(null);
     adminService
       .getOverview()
       .then((res) => setStats(res))
       .catch((err) => setError(err.response?.data?.message || 'Failed to load administration overview'))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadOverview();
   }, []);
 
   if (loading) {
@@ -50,7 +56,7 @@ export default function AdminOverview() {
     return (
       <div className="py-8 space-y-4">
         <ErrorMessage title="Admin Console Error" message={error || 'Unable to load statistics.'} />
-        <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+        <Button variant="outline" size="sm" onClick={loadOverview}>
           Retry
         </Button>
       </div>

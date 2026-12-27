@@ -1,4 +1,4 @@
-import api from '../lib/api';
+import api, { cachedGet } from '../lib/api';
 
 export interface AdminOverviewStats {
   totalStudents: number;
@@ -417,12 +417,12 @@ export interface FullClassroomData {
 
 export const adminService = {
   async getOverview(): Promise<AdminOverviewStats> {
-    const response = await api.get('/admin/overview');
+    const response = await cachedGet('/admin/overview', undefined, 15_000);
     return response.data.data;
   },
 
   async getStudents(params?: { search?: string; college?: string }): Promise<AdminStudent[]> {
-    const response = await api.get('/admin/students', { params });
+    const response = await cachedGet('/admin/students', { params }, 15_000);
     return response.data.data;
   },
 
@@ -432,7 +432,7 @@ export const adminService = {
   },
 
   async getCourses(): Promise<AdminCourse[]> {
-    const response = await api.get('/admin/courses');
+    const response = await cachedGet('/admin/courses', undefined, 15_000);
     return response.data.data;
   },
 

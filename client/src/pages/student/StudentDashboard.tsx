@@ -33,12 +33,18 @@ export default function StudentDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadDashboard = () => {
+    setLoading(true);
+    setError(null);
     studentService
       .getDashboardSummary()
       .then((res) => setData(res))
       .catch((err) => setError(err.response?.data?.message || 'Failed to load dashboard metrics'))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadDashboard();
   }, []);
 
   if (loading) {
@@ -53,7 +59,7 @@ export default function StudentDashboard() {
     return (
       <div className="py-8 space-y-4">
         <ErrorMessage title="Workspace Error" message={error || 'Unable to load workspace data.'} />
-        <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+        <Button variant="outline" size="sm" onClick={loadDashboard}>
           Retry
         </Button>
       </div>

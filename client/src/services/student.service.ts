@@ -1,4 +1,4 @@
-import api from '../lib/api';
+import api, { cachedGet } from '../lib/api';
 
 export interface DashboardSummary {
   enrolledCount: number;
@@ -133,12 +133,12 @@ export interface StudentCalendarResponse {
 
 export const studentService = {
   async getDashboardSummary(): Promise<DashboardSummary> {
-    const response = await api.get('/student/dashboard');
+    const response = await cachedGet('/student/dashboard', undefined, 20_000);
     return response.data.data;
   },
 
   async getMyInternships(): Promise<any[]> {
-    const response = await api.get('/student/internships');
+    const response = await cachedGet('/student/internships', undefined, 20_000);
     return response.data.data;
   },
 
@@ -148,7 +148,7 @@ export const studentService = {
   },
 
   async getMyProgress(): Promise<StudentProgressSummary> {
-    const response = await api.get('/student/progress');
+    const response = await cachedGet('/student/progress', undefined, 20_000);
     const payload = response.data.data;
     if (Array.isArray(payload)) {
       const avg =
@@ -165,7 +165,7 @@ export const studentService = {
   },
 
   async getCalendar(params?: { courseId?: string; type?: string }): Promise<StudentCalendarResponse> {
-    const response = await api.get('/student/calendar', { params });
+    const response = await cachedGet('/student/calendar', { params }, 20_000);
     return response.data.data;
   },
 

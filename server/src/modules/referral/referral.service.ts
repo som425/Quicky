@@ -758,10 +758,12 @@ export class ReferralService {
    */
   async getStudentDashboard(userId: string) {
     await this.ensureDefaults();
-    await this.promoteDuePendingTransactions(userId);
 
-    const purchaseCheck = await this.hasCompletedPurchase(userId);
-    const campaign = await prisma.referralCampaign.findUnique({ where: { id: 'default' } });
+    const [, purchaseCheck, campaign] = await Promise.all([
+      this.promoteDuePendingTransactions(userId),
+      this.hasCompletedPurchase(userId),
+      prisma.referralCampaign.findUnique({ where: { id: 'default' } }),
+    ]);
 
     if (!purchaseCheck.hasPurchase) {
       const milestones = await prisma.referralMilestone.findMany({
